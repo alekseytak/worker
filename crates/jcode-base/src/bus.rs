@@ -502,13 +502,15 @@ impl Bus {
     }
 
     /// A standalone bus with its own subscribers and debounce state. Used by
-    /// tests; production code shares [`Bus::global`].
+    /// tests and server instances that need an isolated event bus.
     #[cfg(any(test, feature = "test-support"))]
     pub fn new_isolated_for_tests() -> std::sync::Arc<Bus> {
         std::sync::Arc::new(Bus::new())
     }
 
-    fn new() -> Bus {
+    /// Create a new standalone bus instance. Used by server contexts that
+    /// need an isolated event bus instead of the global singleton.
+    pub(crate) fn new() -> Bus {
         let (sender, _) = broadcast::channel(256);
         Bus {
             sender,

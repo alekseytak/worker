@@ -1665,6 +1665,14 @@ impl EmergencyRecovery {
     }
 }
 
+impl Drop for CompactionManager {
+    fn drop(&mut self) {
+        if let Some(task) = self.pending_task.take() {
+            task.abort();
+        }
+    }
+}
+
 impl Default for CompactionManager {
     fn default() -> Self {
         Self::new()
