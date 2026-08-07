@@ -234,7 +234,9 @@ if [ ! -x '{exe_path_escaped}' ]; then
   exit 1
 fi
 
-{launch_command} >>"$LOG_FILE" 2>&1
+{{
+{launch_command}
+}} >>"$LOG_FILE" 2>&1
 status=$?
 if [ "$status" -ne 0 ]; then
   printf '[%s] terminal launch failed for {terminal_name} (status %s)\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$status" >>"$LOG_FILE" 2>&1

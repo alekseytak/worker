@@ -13,6 +13,30 @@ fn macos_launcher_script_shows_alerts_and_uses_terminal_launcher() {
     assert!(script.contains("macos-launcher.log"));
 }
 
+/// The here-doc terminator must sit on its own line. The redirect appended
+/// after the launch command (`>>"$LOG_FILE" 2>&1`) must not be glued to the
+/// `APPLESCRIPT` terminator, or bash won't close the here-doc and will feed the
+/// trailing script (including the `>`) to `osascript`, which then fails to
+/// compile. See the grouped `{ ... }` launch block in `macos_launcher_script`.
+#[test]
+fn macos_launcher_script_terminates_heredoc_on_its_own_line() {
+    for kind in [MacTerminalKind::AppleTerminal, MacTerminalKind::Ghostty] {
+        let script = macos_launcher_script(
+            kind,
+            "/tmp/jcode",
+            Path::new("/Users/test/Applications/Jcode.app"),
+        );
+        // No here-doc terminator may be followed on the same line by the log redirect.
+        assert!(
+            !script.contains("APPLESCRIPT >>"),
+            "log redirect glued to here-doc terminator for {kind:?}"
+        );
+        // The launch block must be a grouped command so the terminator stays clean.
+        assert!(script.contains("\n{\n"), "expected grouped launch block for {kind:?}");
+        assert!(script.contains("\n} >>\"$LOG_FILE\" 2>&1\n"));
+    }
+}
+
 #[test]
 fn macos_launcher_icon_asset_is_valid_icns_container() {
     assert!(MACOS_APP_ICON_BYTES.starts_with(b"icns"));
