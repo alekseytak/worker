@@ -44,7 +44,7 @@ mod windows_hotkeys;
 #[cfg(windows)]
 mod windows_setup;
 #[cfg(any(test, target_os = "macos"))]
-use macos_launcher::{install_macos_app_launcher, should_refresh_macos_app_launcher};
+use macos_launcher::{LauncherKind, install_macos_app_launcher, should_refresh_macos_app_launcher};
 #[cfg(target_os = "macos")]
 use macos_terminal::launch_script_for_macos_terminal;
 #[cfg(target_os = "macos")]
@@ -2442,16 +2442,22 @@ pub fn run_setup_launcher() -> Result<()> {
         eprintln!();
 
         match install_macos_app_launcher() {
-            Ok((app_dir, terminal)) => {
+            Ok((app_dir, kind)) => {
                 state.desktop_shortcut_created = true;
                 let _ = state.save();
                 eprintln!(
                     "  \x1b[32m✓\x1b[0m Installed launcher: {}",
                     app_dir.display()
                 );
+                let target = match kind {
+                    LauncherKind::Desktop => "the Jcode desktop app".to_string(),
+                    LauncherKind::Terminal(terminal) => {
+                        format!("jcode in {}", terminal.label())
+                    }
+                };
                 eprintln!(
-                    "  \x1b[32m✓\x1b[0m Spotlight/Launchpad/Dock will launch jcode in {}",
-                    terminal.label()
+                    "  \x1b[32m✓\x1b[0m Spotlight/Launchpad/Dock will launch {}",
+                    target
                 );
                 eprintln!();
                 eprintln!("  Tip: pin Jcode.app to your Dock or launch it with Cmd+Space.");
@@ -2498,7 +2504,7 @@ pub fn run_setup_launcher() -> Result<()> {
 fn create_desktop_shortcut(state: &mut SetupHintsState) -> Result<()> {
     #[cfg(any(test, target_os = "macos"))]
     {
-        let (app_dir, _terminal) = install_macos_app_launcher()?;
+        let (app_dir, _kind) = install_macos_app_launcher()?;
 
         state.desktop_shortcut_created = true;
         let _ = state.save();

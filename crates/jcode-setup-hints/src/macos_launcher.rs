@@ -12,6 +12,16 @@ const MACOS_APP_ICON_BYTES: &[u8] = include_bytes!(concat!(
     "/../../assets/app-icons/Jcode.icns"
 ));
 
+/// How the installed Jcode.app bundle launches jcode.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum LauncherKind {
+    /// The desktop2 GUI binary, with its runtime (`jcode`) and the
+    /// harness-api bridge sitting next to it in `Contents/MacOS`.
+    Desktop,
+    /// The classic terminal launcher, which opens a terminal running the TUI.
+    Terminal(MacTerminalKind),
+}
+
 pub(super) fn should_refresh_macos_app_launcher(state: &SetupHintsState) -> bool {
     match (macos_app_launcher_dir(), legacy_macos_app_launcher_dir()) {
         (Ok(app_dir), Ok(legacy_app_dir)) => {
@@ -21,7 +31,7 @@ pub(super) fn should_refresh_macos_app_launcher(state: &SetupHintsState) -> bool
     }
 }
 
-pub(super) fn install_macos_app_launcher() -> Result<(PathBuf, MacTerminalKind)> {
+pub(super) fn install_macos_app_launcher() -> Result<(PathBuf, LauncherKind)> {
     let app_dir = macos_app_launcher_dir()?;
     let legacy_app_dir = legacy_macos_app_launcher_dir()?;
 
@@ -38,24 +48,38 @@ pub(super) fn install_macos_app_launcher() -> Result<(PathBuf, MacTerminalKind)>
     std::fs::create_dir_all(&macos_dir)?;
     std::fs::create_dir_all(&resources_dir)?;
 
-    let exe = std::env::current_exe()?;
-    let exe_path = exe.to_string_lossy().into_owned();
-    let terminal = effective_macos_terminal();
-    let launcher_path = macos_dir.join("jcode-launcher");
-    let launcher_script = macos_launcher_script(terminal, &exe_path, &app_dir);
-    std::fs::write(&launcher_path, launcher_script)?;
+    let kind = if let Some(gui_src) = desktop2_sibling_dir() {
+        install_desktop2_gui_bundle(&macos_dir, &gui_src)?;
+        LauncherKind::Desktop
+    } else {
+        install_terminal_launcher(&macos_dir, &app_dir)?;
+        LauncherKind::Terminal(effective_macos_terminal())
+    };
+
     std::fs::write(
         resources_dir.join(MACOS_APP_ICON_FILE_NAME),
         MACOS_APP_ICON_BYTES,
     )?;
 
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&launcher_path, std::fs::Permissions::from_mode(0o755))?;
+    let info_plist = launcher_info_plist(kind.executable());
+    std::fs::write(contents_dir.join("Info.plist"), info_plist)?;
+
+    if !macos_app_launcher_is_valid(&app_dir) {
+        anyhow::bail!(
+            "launcher bundle is incomplete after setup: {}",
+            app_dir.display()
+        );
     }
 
-    let info_plist = format!(
+    register_macos_app_launcher(&app_dir);
+    if let LauncherKind::Terminal(terminal) = kind {
+        save_preferred_macos_terminal(terminal)?;
+    }
+    Ok((app_dir, kind))
+}
+
+fn launcher_info_plist(executable: &str) -> String {
+    format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -71,7 +95,7 @@ pub(super) fn install_macos_app_launcher() -> Result<(PathBuf, MacTerminalKind)>
     <key>CFBundleShortVersionString</key>
     <string>{version}</string>
     <key>CFBundleExecutable</key>
-    <string>jcode-launcher</string>
+    <string>{executable}</string>
     <key>CFBundleIconFile</key>
     <string>{icon_file}</string>
     <key>CFBundlePackageType</key>
@@ -83,19 +107,64 @@ pub(super) fn install_macos_app_launcher() -> Result<(PathBuf, MacTerminalKind)>
 "#,
         version = jcode_build_meta::version(),
         icon_file = MACOS_APP_ICON_FILE_NAME,
-    );
-    std::fs::write(contents_dir.join("Info.plist"), info_plist)?;
+        executable = executable,
+    )
+}
 
-    if !macos_app_launcher_is_valid(&app_dir) {
-        anyhow::bail!(
-            "launcher bundle is incomplete after setup: {}",
-            app_dir.display()
-        );
+/// The `Contents/MacOS` directory containing the desktop2 build, if it is a
+/// sibling of the running `jcode` binary (i.e. this is a self-dev or release
+/// tree with the desktop app compiled in).
+fn desktop2_sibling_dir() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let dir = exe.parent()?;
+    let candidate = dir.join("jcode-desktop2");
+    candidate.is_file().then_some(dir.to_path_buf())
+}
+
+/// Lay the desktop2 GUI into `Contents/MacOS`: the app binary plus its two
+/// runtime siblings (`jcode` and the harness-api bridge), which the desktop
+/// app locates via `sibling_exe` relative to its own path. Symlinks keep the
+/// bundle tiny and always pointed at the current build.
+fn install_desktop2_gui_bundle(macos_dir: &Path, src_dir: &Path) -> Result<()> {
+    for name in ["jcode-desktop2", "jcode", "jcode-harness-api-bridge"] {
+        let src = src_dir.join(name);
+        if !src.is_file() {
+            anyhow::bail!(
+                "desktop2 build present but missing sibling runtime binary: {}",
+                src.display()
+            );
+        }
+        let dst = macos_dir.join(name);
+        let _ = std::fs::remove_file(&dst);
+        std::os::unix::fs::symlink(&src, &dst)?;
     }
+    Ok(())
+}
 
-    register_macos_app_launcher(&app_dir);
-    save_preferred_macos_terminal(terminal)?;
-    Ok((app_dir, terminal))
+/// Write the classic terminal launcher script into `Contents/MacOS`.
+fn install_terminal_launcher(macos_dir: &Path, app_dir: &Path) -> Result<()> {
+    let exe = std::env::current_exe()?;
+    let exe_path = exe.to_string_lossy().into_owned();
+    let terminal = effective_macos_terminal();
+    let launcher_path = macos_dir.join("jcode-launcher");
+    let launcher_script = macos_launcher_script(terminal, &exe_path, app_dir);
+    std::fs::write(&launcher_path, launcher_script)?;
+
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&launcher_path, std::fs::Permissions::from_mode(0o755))?;
+    }
+    Ok(())
+}
+
+impl LauncherKind {
+    fn executable(self) -> &'static str {
+        match self {
+            LauncherKind::Desktop => "jcode-desktop2",
+            LauncherKind::Terminal(_) => "jcode-launcher",
+        }
+    }
 }
 
 fn macos_app_launcher_dir() -> Result<PathBuf> {
@@ -129,8 +198,18 @@ fn macos_app_launcher_icon_path(app_dir: &Path) -> PathBuf {
 fn macos_app_launcher_is_valid(app_dir: &Path) -> bool {
     app_dir.is_dir()
         && macos_app_launcher_info_plist_path(app_dir).is_file()
-        && macos_app_launcher_executable_path(app_dir).is_file()
         && macos_app_launcher_icon_path(app_dir).is_file()
+        && (macos_app_launcher_executable_path(app_dir).is_file()
+            || macos_desktop2_bundle_valid(app_dir))
+}
+
+/// A desktop2 GUI bundle is valid when the app binary and its two runtime
+/// siblings (`jcode`, `jcode-harness-api-bridge`) sit in `Contents/MacOS`.
+fn macos_desktop2_bundle_valid(app_dir: &Path) -> bool {
+    let macos_dir = app_dir.join("Contents").join("MacOS");
+    ["jcode-desktop2", "jcode", "jcode-harness-api-bridge"]
+        .iter()
+        .all(|name| macos_dir.join(name).is_file())
 }
 
 fn remove_path_if_exists(path: &Path) -> Result<()> {

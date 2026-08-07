@@ -4,16 +4,20 @@
 //! server hosting the session) are resident with, so a leak in either is
 //! visible at a glance instead of needing `ps`. All decisions are pure
 //! functions of plain inputs ([`vm_rss_bytes`], [`is_daemon_cmdline`],
-//! [`format_bytes`]) with thin `/proc` wrappers around them, so the readout is
-//! testable without a daemon or a window.
+//! [`format_bytes`]) with thin platform wrappers around them ([/proc] on
+//! Linux, [`ps`] on macOS), so the readout is testable without a daemon or a
+//! window.
 //!
 //! RSS rather than anything fancier: it is the number `ps` and the user's own
 //! intuition already agree on. The daemon serves every session out of one
 //! process, so its figure is the whole server, not one session's slice.
+//!
+//! [/proc]: https://www.kernel.org/doc/html/latest/filesystems/proc.html
+//! [`ps`]: https://keith.github.io/xcode-man-pages/ps.1.html
 
 use std::time::{Duration, Instant};
 
-/// How often the readout refreshes. Reading two `/proc` files is microseconds,
+/// How often the readout refreshes. Reading RSS is microseconds,
 /// but the figure only changes meaningfully over seconds, and a caption that
 /// flickers per-frame reads as noise rather than as a fact.
 const REFRESH: Duration = Duration::from_secs(2);
@@ -75,14 +79,36 @@ pub fn is_daemon_cmdline(args: &[&str]) -> bool {
     exe == "jcode" && args.get(1).copied() == Some("serve")
 }
 
+/// Resident set size of `pid`, in bytes. `/proc` on Linux, `ps` on macOS.
+#[cfg(target_os = "linux")]
 fn rss_of(pid: u32) -> Option<u64> {
     let status = std::fs::read_to_string(format!("/proc/{pid}/status")).ok()?;
     vm_rss_bytes(&status)
 }
 
-/// Scan `/proc` for the daemon's pid. A scan is cheap enough for how rarely it
+/// Resident set size of `pid`, in bytes, via `ps`. macOS has no `/proc`, so a
+/// short, throttled `ps -o rss=` beats a raw syscall for code this module can
+/// also unit-test. `ps` prints kilobytes, which is the same unit the pure
+/// parser already understands.
+#[cfg(not(target_os = "linux"))]
+fn rss_of(pid: u32) -> Option<u64> {
+    let out = std::process::Command::new("ps")
+        .args(["-o", "rss=", "-p", &pid.to_string()])
+        .output()
+        .ok()?;
+    if !out.status.success() {
+        return None;
+    }
+    let kb: u64 = std::str::from_utf8(&out.stdout).ok()?.trim().parse().ok()?;
+    Some(kb * 1024)
+}
+
+/// Scan [/proc] for the daemon's pid. A scan is cheap enough for how rarely it
 /// runs: [`Sampler`] caches the answer and only rescans when the cached pid
 /// stops answering (daemon restarted).
+///
+/// [/proc]: https://www.kernel.org/doc/html/latest/filesystems/proc.html
+#[cfg(target_os = "linux")]
 fn find_daemon_pid() -> Option<u32> {
     let entries = std::fs::read_dir("/proc").ok()?;
     for entry in entries.flatten() {
@@ -104,7 +130,30 @@ fn find_daemon_pid() -> Option<u32> {
     None
 }
 
-/// Throttled `/proc` sampler. Owned by the app rather than the model so a
+/// Scan the process table for the daemon's pid, via `ps`. A scan is cheap
+/// enough for how rarely it runs: [`Sampler`] caches the answer and only
+/// rescans when the cached pid stops answering (daemon restarted).
+#[cfg(not(target_os = "linux"))]
+fn find_daemon_pid() -> Option<u32> {
+    let out = std::process::Command::new("ps").args(["-axo", "pid=,command="]).output().ok()?;
+    let text = std::str::from_utf8(&out.stdout).ok()?;
+    for line in text.lines() {
+        let rest = line.trim();
+        let Some((pid, command)) = rest.split_once(char::is_whitespace) else {
+            continue;
+        };
+        let Ok(pid) = pid.parse::<u32>() else {
+            continue;
+        };
+        let args: Vec<&str> = command.split_whitespace().collect();
+        if is_daemon_cmdline(&args) {
+            return Some(pid);
+        }
+    }
+    None
+}
+
+/// Throttled sampler. Owned by the app rather than the model so a
 /// frame stays a pure function of the model and captures stay deterministic.
 #[derive(Default)]
 pub struct Sampler {
@@ -197,8 +246,8 @@ mod tests {
     fn the_sampler_throttles_between_refreshes() {
         let mut sampler = Sampler::default();
         let start = Instant::now();
-        // The first sample always reads (this test runs on Linux, where
-        // /proc/self exists, so it must succeed).
+        // The first sample always reads (this process is alive, so its own
+        // RSS is answerable in either backend: /proc on Linux, `ps` on macOS).
         assert!(sampler.sample(start).is_some());
         // Inside the window nothing is re-read.
         assert!(sampler.sample(start + Duration::from_millis(100)).is_none());

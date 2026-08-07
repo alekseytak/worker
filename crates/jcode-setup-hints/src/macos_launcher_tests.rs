@@ -164,3 +164,47 @@ fn macos_launcher_refreshes_when_icon_missing() {
         &legacy_app_dir,
     ));
 }
+
+#[test]
+fn desktop2_bundle_is_valid_when_all_siblings_present() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let app_dir = temp.path().join("Jcode.app");
+    let macos_dir = app_dir.join("Contents").join("MacOS");
+    std::fs::create_dir_all(&macos_dir).expect("create MacOS dir");
+    std::fs::create_dir_all(app_dir.join("Contents").join("Resources"))
+        .expect("create resources dir");
+    std::fs::write(macos_app_launcher_info_plist_path(&app_dir), "plist").expect("write plist");
+    for name in ["jcode-desktop2", "jcode", "jcode-harness-api-bridge"] {
+        std::fs::write(macos_dir.join(name), "binary").expect("write sibling");
+    }
+    std::fs::write(macos_app_launcher_icon_path(&app_dir), MACOS_APP_ICON_BYTES)
+        .expect("write launcher icon");
+
+    assert!(macos_app_launcher_is_valid(&app_dir));
+}
+
+#[test]
+fn desktop2_bundle_is_invalid_when_sibling_missing() {
+    let temp = tempfile::tempdir().expect("tempdir");
+    let app_dir = temp.path().join("Jcode.app");
+    let macos_dir = app_dir.join("Contents").join("MacOS");
+    std::fs::create_dir_all(&macos_dir).expect("create MacOS dir");
+    std::fs::create_dir_all(app_dir.join("Contents").join("Resources"))
+        .expect("create resources dir");
+    std::fs::write(macos_app_launcher_info_plist_path(&app_dir), "plist").expect("write plist");
+    // Only the desktop2 app is present; the runtime siblings are missing.
+    std::fs::write(macos_dir.join("jcode-desktop2"), "binary").expect("write app");
+    std::fs::write(macos_app_launcher_icon_path(&app_dir), MACOS_APP_ICON_BYTES)
+        .expect("write launcher icon");
+
+    assert!(!macos_app_launcher_is_valid(&app_dir));
+}
+
+#[test]
+fn launcher_kind_executable_names_are_correct() {
+    assert_eq!(LauncherKind::Desktop.executable(), "jcode-desktop2");
+    assert_eq!(
+        LauncherKind::Terminal(MacTerminalKind::Ghostty).executable(),
+        "jcode-launcher"
+    );
+}
