@@ -1,5 +1,14 @@
 from __future__ import annotations
 
+"""
+Phase C: Flatness KPI computation.
+
+**This module is currently a stub.** The flatness KPI is NOT a physically
+exact Stotal computation. It uses approximate/physics-inspired formulas and
+deterministic hash-based stubs for demonstration and testing purposes only.
+Do NOT use these values for scientific conclusions or production evaluation.
+"""
+
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 
@@ -15,10 +24,22 @@ class FlatnessKPI:
     notes: str
 
 
-def _deterministic_flatness_stub(structure_id: str, kagome_flag: bool) -> float:
+def _flatness_stub_hash_based(structure_id: str, kagome_flag: bool) -> float:
     """
-    Deterministic stub KPI for Phase C minimal wiring.
-    No ML/physics, only stable hashing -> [0,1].
+    Artificial deterministic hash-based generator for flatness KPI demonstrations.
+
+    WARNING: This is a **stub**, NOT a physical model. It should NOT be used
+    for scientific conclusions or production evaluation.
+
+    This function is an artificial deterministic generator that produces
+    reproducible float values in [0, 1] by hashing the structure_id string.
+    It exists solely for demonstration and testing purposes.
+
+    Known limitation of the hash-based approach:
+    - Two structurally similar materials with different IDs will get different
+      flatness values, even though their physical properties may be nearly
+      identical. This is an inherent limitation of the hash-based approach and
+      does not reflect any real physical difference between the materials.
     """
     h = 0
     for ch in structure_id:
@@ -112,7 +133,8 @@ def compute_flatness_kpi_for_structures(
     Notes:
       - This is an approx / stub score, NOT physically exact Stotal.
       - No ML/DFT is used.
-      - If bandwidthApprox/dosPeakApprox are missing -> fallback to deterministic stub.
+      - If bandwidthApprox/dosPeakApprox are missing -> fallback to hash-based stub (_flatness_stub_hash_based).
+      - The hash-based stub is artificial and should NOT be used for scientific conclusions or production evaluation.
     """
     if not structures:
         return []
@@ -137,8 +159,8 @@ def compute_flatness_kpi_for_structures(
             notes = "input-provided value (validated & clipped)"
         else:
             if bandwidth is None or dos_peak is None:
-                flatness_score = _deterministic_flatness_stub(structure_id, kagome_flag)
-                notes = "deterministic stub value (no bandwidthApprox/dosPeakApprox provided; no ML/physics)"
+                flatness_score = _flatness_stub_hash_based(structure_id, kagome_flag)
+                notes = "hash-based stub value (no bandwidthApprox/dosPeakApprox provided; no ML/physics)"
             else:
                 # Physics-inspired approximate computation
                 S_bandwidth = _cos_transform_like_threshold(float(bandwidth), threshold=0.3)
@@ -176,4 +198,17 @@ def compute_flatness_kpi(
     *,
     spec_version: str = "materials_lab.flatness-kpi.v0",
 ) -> List[Dict[str, Any]]:
+    """Compute flatness KPI for a sequence of structures.
+
+    Convenience alias for `compute_flatness_kpi_for_structures` with a
+    CLI-friendly name.
+
+    Args:
+        structures: Sequence of structure dicts (must contain keys expected
+            by the flatness KPI computation).
+        spec_version: Schema version string for the output contract.
+
+    Returns:
+        List of flatness KPI result dicts.
+    """
     return compute_flatness_kpi_for_structures(structures, spec_version=spec_version)

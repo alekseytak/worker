@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import dataclasses
 import traceback
+from pathlib import Path
 from typing import Any, Dict, Optional, Sequence
 
 from unda_kem_materials_lab.embeddings.material_embeddings_io import (
@@ -87,15 +88,12 @@ def run_full_pipeline(
         ``message`` and ``traceback``.
     """
     try:
-        records = load_material_embeddings()
-        record = next(
-            (r for r in records if r.material_id == material_id),
-            None,
+        records = load_material_embeddings(
+            path=Path(__file__).resolve().parent.parent / "data" / "stable" / "tda_6500_materials_with_hidden_sc.csv"
         )
+        record = next((r for r in records if r.material_id == material_id), None)
         if record is None:
-            raise KeyError(
-                f"No embedding record found for material_id={material_id!r}"
-            )
+            raise KeyError(f"material_id '{material_id}' not found in embeddings")
 
         if tda_items is None:
             tda_result = run_tda_backend(
@@ -161,7 +159,7 @@ def run_full_pipeline(
         )
 
         return {
-            "specVersion": "materials_lab.pipeline.v0",
+            "specVersion": "materials_lab.tda.v0",
             "material_id": material_id,
             "geometry_mode": geometry_mode,
             "n_points": n_points,
@@ -175,7 +173,7 @@ def run_full_pipeline(
 
     except Exception as exc:
         return {
-            "specVersion": "materials_lab.pipeline.v0",
+            "specVersion": "materials_lab.tda.v0",
             "material_id": material_id,
             "geometry_mode": geometry_mode,
             "n_points": n_points,

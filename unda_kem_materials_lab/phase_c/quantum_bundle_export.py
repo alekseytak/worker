@@ -145,7 +145,7 @@ def export_quantum_bundle(
         "metricsStub": metrics_stub,
         "sourceArtifacts": {
             "tda": {"specVersion": "materials_lab.tda.v0", "count": summary.tdaItemCount},
-            "nems": {"specVersion": "material-score.v0_or_compute-nems_v0", "count": summary.nemsItemCount},
+            "nems": {"specVersion": "material-score.v0", "count": summary.nemsItemCount},
             "flatnessKpi": {"specVersion": "materials_lab.flatness-kpi.v0", "count": summary.flatnessKpiCount},
         },
         "quantumPayload": {

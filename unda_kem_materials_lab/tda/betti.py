@@ -14,6 +14,7 @@ class VRComplexSummary:
     In Phase A we avoid heavy TDA dependencies. This structure is meant to
     be replaced by a real VR complex representation later.
     """
+
     n_points: int
     max_radius: float
     max_dimension: int
@@ -75,6 +76,7 @@ class PersistenceDiagram:
     Each diagram is represented as a list of (birth, death) pairs.
     For k=0,1,2 we expect diagrams[k] to be a list of pairs.
     """
+
     k: int
     intervals: List[Tuple[float, float]]
 
@@ -124,19 +126,18 @@ def compute_persistence_diagrams(
 
 
 def compute_betti_profile(
-    diagrams: Dict[int, PersistenceDiagram],
+    persistence_pairs: Dict[int, List[Tuple[float, float]]],
     epsilons: Sequence[float] | None = None,
 ) -> Dict[int, List[int]]:
     """
-    Compute Betti profiles β_k(ε) from diagrams.
-
-    Placeholder implementation: Betti number at ε counts intervals whose
-    lifetime includes ε (birth <= ε < death).
+    Compute Betti profiles β_k(ε) from persistence pairs.
 
     Parameters
     ----------
-    diagrams:
-        Output from compute_persistence_diagrams.
+    persistence_pairs:
+        Dict mapping homology dimension k to a list of (birth, death)
+        intervals. Accepts raw output from ripser (``dgms``) or
+        placeholder ``PersistenceDiagram.intervals``.
     epsilons:
         Grid of epsilon values. Default: linspace(0, 1, 25).
 
@@ -150,11 +151,11 @@ def compute_betti_profile(
         eps = np.asarray(list(epsilons), dtype=float)
 
     betti: Dict[int, List[int]] = {}
-    for k, diag in diagrams.items():
+    for k, intervals in persistence_pairs.items():
         curve: List[int] = []
         for e in eps:
             count = 0
-            for birth, death in diag.intervals:
+            for birth, death in intervals:
                 if birth <= e < death:
                     count += 1
             curve.append(int(count))
@@ -165,7 +166,7 @@ def compute_betti_profile(
 
 def extract_stable_hole_features(betti_profile: Dict[int, List[int]]) -> Dict[str, float]:
     """
-    Feature extraction for the 'stable holes' heuristic (placeholder).
+    Feature extraction for the 'stable holes' heuristic.
 
     Reward stable β1 intervals: here approximated by measuring how many
     epsilon points have β1 > 0, and penalize highly spiky profiles.

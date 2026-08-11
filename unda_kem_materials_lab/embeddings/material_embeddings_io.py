@@ -101,9 +101,16 @@ def load_material_embeddings(
     required_base = ["material_id", "source_db"]
     _require_columns(df, required_base)
 
-    if "S_flat" not in df.columns:
-        raise ValueError(f"Missing required column: S_flat. Found: {list(df.columns)}")
+    # S_flat can be named differently in different data sources
+    s_flat_col = None
+    for candidate in ["S_flat", "s_flat_original", "flatness_score"]:
+        if candidate in df.columns:
+            s_flat_col = candidate
+            break
+    if s_flat_col is None:
+        raise ValueError(f"Missing flatness score column. Found: {list(df.columns)}")
 
+    # Handle z_M column (standard format)
     if "z_M" in df.columns:
         needed = required_base + ["S_flat", "z_M"]
         _require_columns(df, needed)
@@ -128,6 +135,40 @@ def load_material_embeddings(
                     material_id=str(getattr(row, "material_id")),
                     source_db=str(getattr(row, "source_db")),
                     s_flat=float(getattr(row, "S_flat")),
+                    z_m=z_m,
+                    tags=r_tags,
+                )
+            )
+        return records
+
+    # Handle z_M_parsed column (TDA materials CSV format)
+    if "z_M_parsed" in df.columns:
+        # TDA CSV uses s_flat_original or flatness_score instead of S_flat
+        s_flat_col = "S_flat" if "S_flat" in df.columns else ("s_flat_original" if "s_flat_original" in df.columns else "flatness_score")
+        needed = required_base + [s_flat_col, "z_M_parsed"]
+        _require_columns(df, needed)
+
+        records = []
+        for row in df.itertuples(index=False):
+            r_tags: Dict[str, Any] = {}
+            if "hidden_sc_candidate" in df.columns:
+                val = getattr(row, "hidden_sc_candidate")
+                if pd.notna(val):
+                    r_tags["hidden_sc_candidate"] = int(val)
+            if "hidden_sc_note" in df.columns:
+                val = getattr(row, "hidden_sc_note")
+                if pd.notna(val) and str(val).strip():
+                    r_tags["hidden_sc_note"] = str(val)
+
+            z_m = _parse_zm_cell(getattr(row, "z_M_parsed"))
+            if z_m.size == 0:
+                continue
+
+            records.append(
+                MaterialEmbeddingRecord(
+                    material_id=str(getattr(row, "material_id")),
+                    source_db=str(getattr(row, "source_db")) if "source_db" in df.columns else "tda_6500",
+                    s_flat=float(getattr(row, s_flat_col)),
                     z_m=z_m,
                     tags=r_tags,
                 )
@@ -165,7 +206,6 @@ def load_material_embeddings(
                 tags=r_tags,
             )
         )
-
     return records
 
 
@@ -194,3 +234,111 @@ def material_embeddings_to_dataframe(
                 rows[-1][k] = v
 
     return pd.DataFrame(rows)
+
+
+def load_tda_embeddings(
+    tda_csv_path: Union[str, Path] = None,
+    stable_csv_path: Union[str, Path] = None,
+    *,
+    dataframe: Optional[pd.DataFrame] = None,
+) -> List[MaterialEmbeddingRecord]:
+    """
+    Load embeddings from the TDA materials CSV (Phase B data IO).
+
+    Reads the TDA 6500 materials CSV (with hidden SC labels) and the
+    stable TDA materials CSV (with 30 canonical features), merges them,
+    and returns a list of MaterialEmbeddingRecord objects.
+
+    Expected columns in tda_csv_path:
+      - material_id, source_db, s_flat_original, flatness_score,
+        binary_flat, space_group, formula, z_M_parsed, hidden_sc_candidate, hidden_sc_note
+
+    Expected columns in stable_csv_path:
+      - material_id, formula, dataset, space_group, sublattice_element,
+        flatness_score, binary_flat, TSNE1, TSNE2, TSNE3,
+        global_H0_count..ulam_H1_sum_persistence, z_M
+
+    Args:
+        tda_csv_path: Path to tda_6500_materials_with_hidden_sc.csv
+        stable_csv_path: Path to tda_6500_materials.csv
+        dataframe: Optional pre-loaded DataFrame (for testing)
+
+    Returns:
+        List of MaterialEmbeddingRecord objects.
+    """
+    if dataframe is not None:
+        df = dataframe
+    else:
+        tda_path = Path(tda_csv_path) if tda_csv_path else None
+        stable_path = Path(stable_csv_path) if stable_csv_path else None
+
+        # Try to find the CSV files relative to the package
+        if tda_path is None:
+            tda_path = Path(__file__).resolve().parent.parent.parent / "data" / "stable" / "tda_6500_materials_with_hidden_sc.csv"
+        if stable_path is None:
+            stable_path = Path(__file__).resolve().parent.parent.parent / "data" / "stable" / "tda_6500_materials.csv"
+
+        if not tda_path.exists():
+            raise FileNotFoundError(f"TDA embeddings file not found: {tda_path}")
+        if not stable_path.exists():
+            raise FileNotFoundError(f"Stable TDA materials file not found: {stable_path}")
+
+        tda_df = pd.read_csv(tda_path)
+        stable_df = pd.read_csv(stable_path)
+
+        # Merge on material_id
+        df = stable_df.merge(
+            tda_df[["material_id", "hidden_sc_candidate", "hidden_sc_note"]],
+            on="material_id",
+            how="left",
+        )
+
+    if df is None or len(df) == 0:
+        raise ValueError("TDA embeddings dataset is empty.")
+
+    # Build records from the merged DataFrame
+    records: List[MaterialEmbeddingRecord] = []
+    for row in df.itertuples(index=False):
+        # Parse z_M from either z_M column (stable) or z_M_parsed column (tda)
+        z_m = None
+        if "z_M" in df.columns:
+            z_m = _parse_zm_cell(getattr(row, "z_M"))
+        elif "z_M_parsed" in df.columns:
+            z_m = _parse_zm_cell(getattr(row, "z_M_parsed"))
+
+        if z_m is None or z_m.size == 0:
+            continue  # Skip rows without z_M
+
+        # Use flatness_score or s_flat_original as S_flat
+        s_flat = None
+        if "S_flat" in df.columns:
+            s_flat = float(getattr(row, "S_flat"))
+        elif "s_flat_original" in df.columns:
+            s_flat = float(getattr(row, "s_flat_original"))
+        elif "flatness_score" in df.columns:
+            s_flat = float(getattr(row, "flatness_score"))
+
+        if s_flat is None:
+            continue  # Skip rows without flatness score
+
+        # Collect tags
+        r_tags: Dict[str, Any] = {}
+        if "hidden_sc_candidate" in df.columns:
+            r_tags["hidden_sc_candidate"] = int(getattr(row, "hidden_sc_candidate")) if pd.notna(getattr(row, "hidden_sc_candidate")) else 0
+        if "hidden_sc_note" in df.columns:
+            note = getattr(row, "hidden_sc_note")
+            if pd.notna(note) and str(note).strip():
+                r_tags["hidden_sc_note"] = str(note)
+
+        records.append(
+            MaterialEmbeddingRecord(
+                material_id=str(getattr(row, "material_id")),
+                source_db=str(getattr(row, "source_db")) if "source_db" in df.columns else "tda_6500",
+                s_flat=s_flat,
+                z_m=z_m,
+                tags=r_tags,
+            )
+        )
+
+    return records
+

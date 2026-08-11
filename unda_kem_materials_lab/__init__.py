@@ -2,22 +2,11 @@
 Unda/KEM Materials Lab over flat-band 2D fork.
 
 This package provides a minimal runnable skeleton for:
-- TDA (topological data analysis) over material descriptors
-- Betti numbers and persistent homology
-- Flat-band geometry metrics
-- NEMS scoring
-- Phase C flatness KPI and quantum bundle export
-- Material embeddings I/O
+- embeddings IO
+- TDA/Betti placeholder features
+- NEMS placeholder scoring
+- JSON exports
+- CLI orchestration
+
+Phase A is intentionally dependency-light (no TDA backend yet).
 """
-
-__version__ = "0.1.0"
-
-__all__ = [
-    "tda",
-    "nems",
-    "phase_c",
-    "embeddings",
-    "exports",
-    "cli",
-    "pipeline",
-]

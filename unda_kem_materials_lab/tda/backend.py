@@ -11,6 +11,12 @@ import numpy as np
 
 logger = logging.getLogger(__name__)
 
+# Cache path for TDA pivot results. Configurable via TDA_PIVOT_CACHE_PATH env var.
+TDA_PIVOT_CACHE_PATH = os.environ.get(
+    "TDA_PIVOT_CACHE_PATH",
+    "data/stable/tda_6500_pivot.csv",
+)
+
 TdaBackendName = Literal["ripser_cpu", "ripser_gpu", "placeholder"]
 
 
@@ -37,9 +43,10 @@ def _resolve_backend(backend: str) -> str:
                 "Falling back to ripser_cpu."
             )
             return "ripser_cpu"
+    # Acceptable values: "ripser", "ripser_cpu", "ripser_gpu", "placeholder"
     if backend in ("ripser_cpu", "placeholder"):
         return backend
-    raise ValueError(f"Unknown backend: {backend!r} — expected one of: ripser, ripser_cpu, ripser_gpu, placeholder")
+    raise ValueError(f"Unknown backend: {backend!r}")
 
 
 @dataclass(frozen=True)
@@ -57,26 +64,7 @@ class TdaBackendResult:
     stableHoleFeatures: Dict[str, float]
 
 
-def _count_betti_from_pairs(
-    persistence_pairs_by_dim: Dict[int, List[Tuple[float, float]]],
-    *,
-    eps_grid: Optional[np.ndarray] = None,
-) -> Dict[int, List[int]]:
-    if eps_grid is None:
-        eps_grid = np.linspace(0.0, 1.0, 25)
 
-    eps = np.asarray(eps_grid, dtype=float)
-    betti: Dict[int, List[int]] = {}
-    for dim, pairs in persistence_pairs_by_dim.items():
-        curve: List[int] = []
-        for e in eps:
-            c = 0
-            for birth, death in pairs:
-                if birth <= e < death:
-                    c += 1
-            curve.append(int(c))
-        betti[dim] = curve
-    return betti
 
 
 _CACHE_FIELDNAMES = [
@@ -179,7 +167,7 @@ def invalidate_cache(
     backend : str, optional
         Backend name to invalidate.
     """
-    cache_path = "data/stable/tda_6500_pivot.csv"
+    cache_path = TDA_PIVOT_CACHE_PATH
     rows = _read_cache_rows(cache_path)
     filtered: List[Dict[str, str]] = []
     for row in rows:
@@ -209,7 +197,7 @@ def run_tda_backend(
     num_points: int = 64,
     random_seed: Optional[int] = None,
     material_id: Optional[str] = None,
-    cache_path: str = "data/stable/tda_6500_pivot.csv",
+    cache_path: str = TDA_PIVOT_CACHE_PATH,
     cache_lookup: bool = False,
 ) -> TdaBackendResult:
     """Run TDA backend computation with optional caching.
@@ -234,8 +222,11 @@ def run_tda_backend(
         Random seed for point cloud generation.
     material_id : str, optional
         Material identifier for cache lookup/entry.
-    cache_path : str
-        Path to the CSV cache file.
+    cache_path : str, optional
+        Path to the CSV cache file. Defaults to TDA_PIVOT_CACHE_PATH env var
+        or ``data/stable/tda_6500_pivot.csv``.
+        Cache keys: (material_id, geometry_mode, n_points, backend).
+        TODO: Replace CSV with Parquet/SQLite/JSONL for larger datasets.
     cache_lookup : bool
         If ``True``, check cache before computing and store result after.
 
@@ -295,7 +286,13 @@ def run_tda_backend(
         diagrams = compute_persistence_diagrams(
             pts, max_radius=max_radius, max_dimension=max_dimension
         )
-        betti = compute_betti_profile(diagrams)
+        # Convert PersistenceDiagram objects to raw (birth, death) pairs
+        # so compute_betti_profile works with both placeholder and ripser output.
+        raw_pairs: Dict[int, List[Tuple[float, float]]] = {
+            int(k): [(float(b), float(d)) for b, d in diag.intervals]
+            for k, diag in diagrams.items()
+        }
+        betti = compute_betti_profile(raw_pairs)
         features = extract_stable_hole_features(betti)
 
         persistencePairs: List[Dict[str, Any]] = []
@@ -361,8 +358,12 @@ def run_tda_backend(
                 )
             pairs_by_dim[int(dim)] = pairs
 
-        betti = _count_betti_from_pairs(pairs_by_dim)
-        from unda_kem_materials_lab.tda.betti import extract_stable_hole_features
+        from unda_kem_materials_lab.tda.betti import (
+            compute_betti_profile,
+            extract_stable_hole_features,
+        )
+
+        betti = compute_betti_profile(pairs_by_dim)
 
         features = extract_stable_hole_features(betti)
 

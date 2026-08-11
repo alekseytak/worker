@@ -8,13 +8,8 @@ GeometryMode = Literal["simple", "montecarlo", "ulam"]
 
 
 def _select_dim_from_z(z_m: np.ndarray) -> int:
-    z = np.asarray(z_m, dtype=float).reshape(-1)
-    if z.size <= 1:
-        return 2
-    if z.size == 2:
-        return 2
-    # Prefer 3D once we have enough signal.
-    return 3 if z.size >= 3 else 2
+    # z_M is always 8-dimensional, so 3D point clouds are appropriate.
+    return 3
 
 
 def generate_point_cloud_from_z(
@@ -55,10 +50,12 @@ def generate_point_cloud_from_z(
         pts = np.zeros((num_points, dim), dtype=float)
         mean_z = float(z.mean())
 
+        # Magic numbers: frequency step=0.25 per dimension,
+        # phase offset=0.15 per dimension, mean drift=0.03 per dimension
         for d in range(dim):
             a = float(basis[d]) if d < basis.size else float(mean_z)
-            freq = 1.0 + 0.25 * (d + 1)
-            phase = 0.15 * (d + 1) + 0.03 * mean_z
+            freq = 1.0 + 0.25 * (d + 1)       # frequency increases with dimension
+            phase = 0.15 * (d + 1) + 0.03 * mean_z  # phase offset + mean drift
             pts[:, d] = np.sin(2.0 * np.pi * freq * t + phase) * a + (mean_z / (d + 1))
         # Tiny drift to avoid degeneracy for small num_points
         pts += 1e-6 * np.arange(num_points, dtype=float)[:, None]
@@ -75,12 +72,12 @@ def generate_point_cloud_from_z(
         mean_z = float(z.mean())
 
         scale = float(np.std(z) + 1e-12)
-        noise_amp = 0.15 * scale
+        noise_amp = 0.15 * scale  # noise amplitude: 15% of std dev
 
         for d in range(dim):
             a = float(basis[d]) if d < basis.size else float(mean_z)
-            freq = 1.0 + 0.33 * (d + 1)
-            phase = 0.07 * (d + 1) + 0.02 * mean_z
+            freq = 1.0 + 0.33 * (d + 1)  # frequency step per dimension
+            phase = 0.07 * (d + 1) + 0.02 * mean_z  # phase offset + mean drift
             mean_curve = np.sin(2.0 * np.pi * freq * t + phase) * a + (mean_z / (d + 2))
             pts[:, d] = mean_curve + noise_amp * rng.normal(loc=0.0, scale=1.0, size=num_points)
 
@@ -126,16 +123,16 @@ def generate_point_cloud_from_z(
         pts[:, 1] = xy[:, 1]
 
         mean_z = float(z.mean())
-        scale_xy = float(np.tanh(mean_z) + 1.0) * (0.8 + 0.2 * rng.random())
+        scale_xy = float(np.tanh(mean_z) + 1.0) * (0.8 + 0.2 * rng.random())  # scale: tanh(mean) + 0.8 ± 0.2 noise
         pts[:, 0] *= scale_xy
         pts[:, 1] *= scale_xy
 
         if dim == 3:
-            # Z-lift using a deterministic projection + small seed-based jitter
+            # Z-lift: sinusoidal projection with 5% jitter, scaled by (dim + 0.5)
             a = float(basis[2]) if basis.size >= 3 else mean_z
             proj = (pts[:, 0] * (basis[0] if basis.size >= 1 else mean_z) + pts[:, 1] * (basis[1] if basis.size >= 2 else mean_z))
             z_lift = np.sin(2.0 * np.pi * (0.5 + proj / (np.std(z) + 1e-12)) * 0.25 + 0.1 * mean_z) * a
-            z_lift += 0.05 * (float(np.std(z)) + 1e-12) * rng.normal(size=num_points)
+            z_lift += 0.05 * (float(np.std(z)) + 1e-12) * rng.normal(size=num_points)  # 5% jitter
             pts[:, 2] = z_lift / (dim + 0.5)
 
         pts += 1e-6 * np.arange(num_points, dtype=float)[:, None]
