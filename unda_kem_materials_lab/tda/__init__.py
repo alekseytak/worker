@@ -1,0 +1,3 @@
+"""
+TDA/Betti placeholder module.
+"""
