@@ -26,7 +26,7 @@
 
 ## Next Steps:
 
-### 1. Завершить установку Buzz (для Игоря)
+### 1. Завершить установку Buzz
 
 ```bash
 # Установить Docker Desktop (если нет)
@@ -354,7 +354,7 @@ updateMetrics();
 
 ---
 
-## Резюме для Игоря:
+## Резюме для Алексея
 
 1. **Docker Desktop** → установи и запусти
 2. **Buzz setup** → `cd ~/buzz && . ./bin/activate-hermit && just dev`

@@ -1,0 +1,60 @@
+# КЭМ: карта моих файлов
+
+Точка входа для новой сессии. Здесь только навигация — содержимое живёт в файлах, чтобы не дублировать и не расходиться.
+
+## Личность
+
+| Файл | Что внутри |
+|---|---|
+| `SOUL.md` | Моя конституция. Я — Игорь, Personal AGI. Автор — Алексей. Принципы, стиль, этический компас, формулы КЭМ 4.0 |
+| `~/.jcode/prompt-overlay.md` | Выжимка из SOUL.md, которую jcode грузит в **каждую** сессию автоматически. Копия лежит в `.jcode/prompt-overlay.md` проекта |
+
+SOUL.md просит читать себя перед каждым сеансом, но сам себя не подключает. Overlay это и решает: имя, принципы и окружение приходят в контекст без ручного чтения. При правке SOUL.md обновить и overlay.
+
+## Архитектура
+
+| Файл | Что внутри |
+|---|---|
+| `KEM_GLAGOLY_COMPLETE.md` | Спецификация ГЛАГОЛОВ: акт `V = ⟨S,a,O,D,C,R,T,P⟩`, каталог, Verb Policy Matrix, ZaLoop, fine-tuning |
+| `CLAUDE_OCTAVES_BUDANOV.md` | 18 моделей, разложенных по 8 октавам Буданова |
+| `BUZZ_SWARM_INTEGRATION.md` | План роя в Buzz: роли-глаголы, каналы, workflow |
+
+## Рабочие инструменты
+
+| Команда | Что делает |
+|---|---|
+| `./buzz_stack_up.sh` | Поднять стек Buzz после перезагрузки. Идемпотентен |
+| `./mole_clean.sh` | Чистка Mac одной командой через mole |
+| `python3 kem_lazy_swarm.py "<задача>"` | Поднять один глагол под задачу |
+| `python3 kem_lazy_swarm.py demo` | Показать маршрутизацию, ничего не тратя |
+| `python3 kem_cache.py` | Проверить Redis-кэш |
+
+## Состояние и экономия
+
+| Файл | Что внутри |
+|---|---|
+| `BUZZ_READY.md` | Что вписать в окно Buzz, порты, каналы, текущее состояние стека |
+| `ECO_MODE.md` | Почему рой на haiku/sonnet-5, а не на opus |
+| `LAZY_SWARM_CACHE.md` | Как работают lazy swarm и Redis-кэш |
+| `MAC_HEALTH.md` | mole, whitelist, находки по железу |
+| `NEEDLE_INTEGRATION.md` | needle 2.0.0: установка на Intel Mac, почему нужен fine-tuning |
+| `OPENSOURCE_ALTERNATIVES_RESEARCH.md` | Buzz, ECC-Tools, LiveContext-ce |
+
+Порядок экономии токенов: кэш → роутер на ключевых словах → eco-модели → opus только при confidence < 0.9.
+
+## Незакрытое
+
+- **Автоэскалация в lazy swarm.** Сейчас `escalate()` вызывается руками. Нужно парсить confidence из ответа агента и поднимать opus самостоятельно при значении ниже 0.9.
+- **Fine-tuning needle.** POC запускается, но `extract` возвращает `None`, tool calling не срабатывает. Нужны датасет из traces и обучение.
+- **launchd для стека.** `buzz_stack_up.sh` пока запускается вручную после перезагрузки.
+- **Каналы в UI.** Созданы через `buzz-cli`, в окне приложения community не подключён.
+
+## Заметки на будущее
+
+`~/.jcode/config.toml` уже один раз потерял настройки провайдера при редактировании: секция `[providers.claude-n-codex]` осталась пустой, и все вызовы падали с «invalid base_url». Бэкап лежит рядом как `config.toml.bak-*`. После правок конфига проверять:
+
+```bash
+python3 -c "import tomllib; d=tomllib.load(open('$HOME/.jcode/config.toml','rb')); print(d['providers']['claude-n-codex']['base_url'])"
+```
+
+Спавн агентов идёт через `jcode run --provider openai-compatible --provider-profile claude-n-codex --model <имя>`. Секции `[model.*]` алиасами для `-m` не работают, поэтому в реестре глаголов стоят настоящие имена моделей.
