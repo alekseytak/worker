@@ -1,0 +1,22 @@
+{
+  "relay_url": "http://localhost:3000",
+  "relay_ws": "ws://localhost:3000",
+  "community_id": "25b220a5-3e40-48bd-b6ef-9a2624cd814a",
+  "channels": {
+    "data-intake": {
+      "id": "25d349a3-882a-46bb-8641-c5a598880c29",
+      "verb": "извлекать",
+      "octave": 1
+    },
+    "policy-gate": {
+      "id": "7672b3b7-0335-4d4e-9de0-1837482e37b1",
+      "verb": "проверять",
+      "octave": 4
+    },
+    "research-hub": {
+      "id": "021f0f5d-2437-4573-830e-6101b2673c5e",
+      "verbs": ["исследовать", "распознавать"],
+      "octaves": [5, 6]
+    }
+  }
+}

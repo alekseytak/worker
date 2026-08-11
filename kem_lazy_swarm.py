@@ -24,6 +24,26 @@ WORKER = os.path.expanduser("~/worker")
 # Порог доверия: ниже него результат уходит на эскалацию в октаву выше.
 CONFIDENCE_FLOOR = 0.9
 
+# ID каналов Buzz. Без них агент знает имя канала, но не может в него постить.
+CHANNELS_FILE = os.path.join(WORKER, "buzz_channels.json")
+
+
+def _load_channels() -> dict:
+    try:
+        with open(CHANNELS_FILE, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return {}
+
+
+CHANNELS = _load_channels()
+
+
+def channel_id(name: str) -> str:
+    """ID канала по имени (с решёткой или без). Пустая строка, если не найден."""
+    key = name.lstrip("#")
+    return CHANNELS.get("channels", {}).get(key, {}).get("id", "")
+
 
 @dataclass(frozen=True)
 class VerbSpec:
@@ -135,6 +155,16 @@ def route(task: str) -> Optional[VerbSpec]:
 def build_prompt(spec: VerbSpec, task: str) -> str:
     """Промпт агента-глагола. Короткий: длинный системный текст на каждом
     спавне — это тоже деньги."""
+    cid = channel_id(spec.channel)
+    post = ""
+    if cid:
+        post = f"""
+Отчитаться в канал:
+  cd ~/buzz && BUZZ_RELAY_URL=http://localhost:3000 \\
+  BUZZ_PRIVATE_KEY=3dbaebadb5dfd777ff25149ee230d907a15a9e1294b40b830661e65bb42f6c03 \\
+  ./target/debug/buzz messages send --channel {cid} --content "<твой отчёт>"
+"""
+
     return f"""ГЛАГОЛ: {spec.verb} (Октава {spec.octave})
 Канал Buzz: {spec.channel}
 
@@ -146,7 +176,7 @@ def build_prompt(spec: VerbSpec, task: str) -> str:
 - Логируй акт как V = <S, a, O, D, C, R, T, P>
 - Порог доверия {CONFIDENCE_FLOOR}: ниже — не решай сам, верни на эскалацию
 - Компетенция не равна полномочию
-
+{post}
 Ответ верни как JSON: {{"result": ..., "confidence": 0.0-1.0, "trace": [...]}}
 Контекст при необходимости: {WORKER}/KEM_GLAGOLY_COMPLETE.md"""
 
