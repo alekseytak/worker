@@ -62,13 +62,21 @@ class VerbSpec:
         return f"{self.verb} (O{self.octave})"
 
 
+# Профиль провайдера в ~/.jcode/config.toml: задаёт endpoint и ключ.
+PROVIDER_PROFILE = "claude-n-codex"
+
+# Реальные имена моделей. Секции [model.eco-*] в config.toml не работают
+# как алиасы для -m/--model, поэтому подставляем имена напрямую.
+ECO_WORK = "haiku-4.5"      # рутина
+ECO_THINK = "sonnet-5"      # аналитика
+
 # Реестр глаголов. Модель по умолчанию — эконом; opus только через эскалацию.
 VERBS: dict[str, VerbSpec] = {
     "извлекать": VerbSpec(
         verb="извлекать",
         octave=1,
-        model="eco-work",
-        escalation="octave-3",
+        model=ECO_WORK,
+        escalation="sonnet-5",
         effort="none",
         channel="#data-intake",
         duty="Парсинг входящих данных в structured JSON, извлечение сущностей. "
@@ -77,8 +85,8 @@ VERBS: dict[str, VerbSpec] = {
     "проверять": VerbSpec(
         verb="проверять",
         octave=4,
-        model="eco-think",
-        escalation="octave-4",
+        model=ECO_THINK,
+        escalation="opus-4.6",
         effort="low",
         channel="#policy-gate",
         duty="Проверка действий против Verb Policy Matrix, security-гейт. "
@@ -87,8 +95,8 @@ VERBS: dict[str, VerbSpec] = {
     "исследовать": VerbSpec(
         verb="исследовать",
         octave=5,
-        model="eco-think",
-        escalation="octave-5",
+        model=ECO_THINK,
+        escalation="opus-4.7",
         effort="medium",
         channel="#research-hub",
         duty="Deep research, анализ TDA-результатов (числа Бетти, persistence). "
@@ -97,8 +105,8 @@ VERBS: dict[str, VerbSpec] = {
     "распознавать": VerbSpec(
         verb="распознавать",
         octave=6,
-        model="eco-work",
-        escalation="octave-6",
+        model=ECO_WORK,
+        escalation="opus-4.8",
         effort="low",
         channel="#research-hub",
         duty="Поиск паттернов в betti-профилях, мониторинг K_erg, "
@@ -252,12 +260,15 @@ class LazySwarm:
     def _spawn(self, spec: VerbSpec, task: str, model: Optional[str] = None) -> SpawnRecord:
         model = model or spec.model
         prompt = build_prompt(spec, task)
+        # jcode run исполняет один акт и выходит. Постоянно живой агент не нужен:
+        # глагол отработал, отчитался в канал, освободил ресурсы.
         argv = [
-            "jcode", "swarm", "spawn",
-            "--label", spec.label,
+            "jcode", "run",
+            "--provider", "openai-compatible",
+            "--provider-profile", PROVIDER_PROFILE,
             "--model", model,
-            "--effort", spec.effort,
-            "--prompt", prompt,
+            "-C", WORKER,
+            prompt,
         ]
         printable = " ".join(shlex.quote(a) for a in argv)
 
@@ -275,7 +286,7 @@ class LazySwarm:
             return record
 
         try:
-            proc = subprocess.run(argv, capture_output=True, text=True, timeout=120)
+            proc = subprocess.run(argv, capture_output=True, text=True, timeout=600)
             record.ok = proc.returncode == 0
             record.detail = (proc.stdout or proc.stderr or "").strip()[:400]
         except FileNotFoundError:
