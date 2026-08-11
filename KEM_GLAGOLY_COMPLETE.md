@@ -763,3 +763,159 @@ loops:
 Только через этот путь. Никакие другие агенты не могут писать напрямую в Registry.
 ```
 
+
+### 8.2. Доменные ограничения
+
+#### Medical Domain
+
+**Разрешено:**
+- читает, фильтрует, извлекает, классифицирует, оценивает
+- рекомендует_консультацию, эскалирует_человеку
+
+**Запрещено без человека:**
+- диагностирует, назначает_лечение
+- публикует_персональные_результаты
+- якорит_чувствительные_данные_во_внешний_реестр
+
+#### Legal Domain
+
+**Разрешено:**
+- читает, извлекает_норму, сопоставляет_с_кейсом
+- оценивает_риск, объясняет, эскалирует_юристу
+
+**Запрещено без авторизованного субъекта:**
+- подписывает_договор
+- утверждает_юридически_обязательное_решение
+- публикует_финальное_заключение
+
+#### Registry Domain
+
+**Разрешено только доверенному контуру:**
+- сериализует, экспортирует, хэширует, аттестует, версирует, якорит
+
+**Запрещено всем остальным:**
+- прямой write в registry
+- изменение старых версий
+- стирание lineage
+
+#### ATQEC / Filters Domain
+
+**Разрешено:**
+- считывает, фильтрует, сравнивает, маркирует
+- оценивает_парадокс, оценивает_когерентность
+- передаёт_агрегат_в_Core
+
+**Не разрешено:**
+- финально_рекомендует_социальное_действие
+- якорит_результат_в_реестр
+
+### 8.3. Trace и объяснимость
+
+Каждый verb-act обязан сохранять trace минимум в такой форме:
+
+```json
+{
+  "trace_id": "uuid-12345",
+  "subject": "TimeBot",
+  "role": "Analyst",
+  "verb": "оценивает",
+  "domain": "atqec",
+  "object": "temporal_signal",
+  "policy_decision": "allow",
+  "context": {
+    "session_id": "session-001",
+    "timestamp": "2026-08-11T11:30:00Z",
+    "user_id": "user-katerina"
+  },
+  "result": {
+    "temporal_risk_score": 0.23,
+    "coherence_stability": 0.87,
+    "paradox_detected": false
+  },
+  "explanation": "Temporal metrics within normal bounds, no action required"
+}
+```
+
+
+### 8.4. Capability Model Summary
+
+| Capability | Смысл | Кто имеет |
+|-----------|-------|-----------|
+| **R** | Read | Все роли |
+| **WL** | Write local | Analyst, Synthesizer, Decider, Guardian, Registrar |
+| **WE** | Write export payload | Synthesis Layer, KEM Core, Export Adapter, Attestation Service |
+| **WR** | Write registry | Только Registry Writer |
+| **X** | Execute control action | Guardian, Registry Writer |
+| **E** | Escalate | Analyst (limited), Synthesizer (limited), Decider, Guardian |
+| **A** | Attest | Только Attestation Service, Registry Writer |
+
+### 8.5. End-to-end flow
+
+```
+UserIntent
+  → ContextEnvelope
+  → Verb Intent Layer (tiny adapter inference)
+  → VerbRoutingDecision
+  → Orchestrator route selection
+  → ActionCandidate[] / PrecedentContext
+  → Ethical Agent Layer / Pattern Resolver (optional)
+  → KEMContext
+  → KEM Core (simulate by default)
+  → SimulationBundle / RiskFlags / KEMDecision draft
+  → Ethics Gate
+  → Export Adapter
+  → Writer Gateway
+  → Registry Writer (online only)
+```
+
+### 8.6. Ключевые принципы
+
+1. **Разделение ответственности:** Глаголы исполняют, Core решает, ATQEC стабилизирует, Registry фиксирует
+2. **Никаких shortcuts:** Путь к Registry только через утверждённый export path
+3. **Localhost-first:** Все действия можно исполнять локально без облака
+4. **Simulation-first:** High-risk действия проходят через simulation перед исполнением
+5. **Human-in-loop:** Критичные решения требуют эскалации человеку
+6. **Provenance:** Каждое действие оставляет trace для аудита
+7. **Policy enforcement:** Каждый глагол проверяется policy engine перед исполнением
+8. **Domain awareness:** Один и тот же глагол по-разному интерпретируется в разных доменах
+
+---
+
+## Приложения
+
+### A. Связь с KEM 4.x
+
+КЭМ ГЛАГОЛЫ — это операционный слой поверх KEM Core 4.x:
+
+- **KEM Core** вычисляет KEMVector (C, D, B, T, R, F, U, X, AOM) и gradient harmony (∇ε)
+- **OS Глаголов** определяет, какие действия разрешены, кто их может выполнять, как они маршрутизируются
+- **ATQEC** обеспечивает темпоральную стабильность через DeCogerenc-фильтры
+- **Registry** фиксирует provenance и lineage
+
+### B. Ключевые источники
+
+- `kem-os-glagolov-ru.md` — основная спецификация OS Глаголов 4.3
+- `os-glagolov-theory-ru.md` — теоретическая основа
+- `verbs-catalog-v1-ru.md` — полный каталог глаголов
+- `verb-policy-matrix-ru.md` — матрица прав и ограничений
+- `OS-Glagolov-spec.md` — формальная спецификация
+- `qem-verb-intent-layer-v0.1.md` — Verb Intent Layer для tiny models
+- `unsloth-studio-for-os-glagolov.md` — интеграция Unsloth для fine-tuning
+- `🔄Os глаголы и лупы.md` — расширение про лупы, QLoRA, ZaLoop
+
+### C. Следующие шаги
+
+1. Зафиксировать machine-readable контракты (JSON Schema)
+2. Реализовать policy engine для runtime-проверки глаголов
+3. Собрать training dataset для verb intent routing
+4. Обучить первый tiny adapter с Unsloth
+5. Интегрировать с KEM Core для end-to-end workflow
+6. Развернуть ZaLoop для мониторинга активных лупов
+7. Внедрить эмо-лупы для AR/нейро-доменов
+
+---
+
+**Конец документа**  
+Версия 1.0 | 2026-08-11  
+© KEM/QEM OS Глаголов
+
