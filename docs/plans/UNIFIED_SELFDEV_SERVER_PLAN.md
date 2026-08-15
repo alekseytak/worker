@@ -9,6 +9,28 @@
 > `JCODE_SELFDEV_MODE` describe the pre-merge architecture or transition steps,
 > not the current runtime design.
 
+## Implementation record, 2026-08-15
+
+- `c2e8ab8d6`: вынесены client-only self-dev env names в `jcode-selfdev-types`;
+  shared server очищает `JCODE_CLIENT_SELFDEV_MODE` и `JCODE_REPO_DIR` перед запуском.
+- `7c2ddcc81`: очистка оформлена как `sanitize_shared_server_env`, добавлен
+  regression test на отсутствие client-only env в server process.
+- Подтверждено live: обычная и self-dev session создаются через один shared
+  socket; `is_canary` остаётся session-local (`false` и `true` соответственно).
+- Проверены contract tests, dependency boundary, root no-default build, CLI
+  `--help` и live create-session workflow. Отдельный self-dev daemon/socket не
+  использовался.
+
+### Process lessons
+
+- После достижения acceptance criteria нельзя самовольно продолжать соседний
+  рефакторинг. Следующий архитектурный slice требует явной команды пользователя.
+- Долгие Rust build/test команды нужно объявлять до запуска и сразу сообщать,
+  когда они уходят в background. Нельзя создавать впечатление тихой работы.
+- Не повторять cold compile. Сначала использовать уже прогретый target и самый
+  узкий релевантный check/test.
+- В отчёте отдельно указывать подтверждённое, timeout и непроверенное.
+
 ## Goal
 
 Reduce RAM usage by removing the dedicated self-dev daemon/socket pair and treating self-dev as a **session capability** on the normal shared server.

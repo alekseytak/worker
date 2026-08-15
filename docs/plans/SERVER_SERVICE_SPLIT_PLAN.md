@@ -2,6 +2,21 @@
 
 Status: Audit-based plan
 
+Implementation status, 2026-08-15:
+
+- Move 2 начат коммитом `0cc6ab1c2`: добавлен `ClientServiceHandle`, а
+  `ServerRuntime` больше не хранит client count и connection registry отдельными
+  raw fields.
+- Коммит `9dbee2d54` перенёс mutation счётчика подключений за методы
+  `ClientServiceHandle::increment/decrement`.
+- Runtime topology, protocol и поведение не менялись.
+- Проверки: `cargo check -p jcode-app-core --profile selfdev
+  --no-default-features`; targeted test
+  `server::runtime::tests::runtime_task_scope_cancels_and_joins_owned_tasks`
+  (`1 passed, 0 failed`).
+- Следующий шаг не начат: спрятать registry operations за handle и только затем
+  сужать аргументы `handle_client()` / `handle_debug_client()`.
+
 Scope: `src/server*.rs` and `src/server/**/*.rs` in the current shared-server architecture.
 
 This document audits the current server stack and proposes an incremental split into five in-process services:
