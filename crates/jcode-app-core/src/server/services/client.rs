@@ -32,6 +32,14 @@ impl ClientServiceHandle {
         Arc::clone(&self.client_count)
     }
 
+    pub(crate) async fn increment(&self) {
+        *self.client_count.write().await += 1;
+    }
+
+    pub(crate) async fn decrement(&self) {
+        *self.client_count.write().await -= 1;
+    }
+
     pub(crate) fn connections(&self) -> Arc<RwLock<HashMap<String, ClientConnectionInfo>>> {
         Arc::clone(&self.connections)
     }

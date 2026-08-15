@@ -313,7 +313,7 @@ impl ServerRuntime {
     }
 
     async fn increment_client_count(&self) {
-        *self.client_service.count().write().await += 1;
+        self.client_service.increment().await;
         crate::runtime_memory_log::emit_event(
             crate::runtime_memory_log::RuntimeMemoryLogEvent::new(
                 "client_connected",
@@ -323,7 +323,7 @@ impl ServerRuntime {
     }
 
     async fn decrement_client_count(&self) {
-        *self.client_service.count().write().await -= 1;
+        self.client_service.decrement().await;
         crate::runtime_memory_log::emit_event(
             crate::runtime_memory_log::RuntimeMemoryLogEvent::new(
                 "client_disconnected",
