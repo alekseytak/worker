@@ -1,6 +1,7 @@
 use super::client_lifecycle::handle_client;
-use super::debug::{ClientConnectionInfo, ClientDebugState, handle_debug_client};
+use super::debug::{ClientDebugState, handle_debug_client};
 use super::debug_jobs::DebugJob;
+use super::services::client::ClientServiceHandle;
 use super::util::get_shared_mcp_pool;
 use super::{
     AwaitMembersRuntime, FileTouchService, ServerIdentity, SessionInterruptQueues, SharedContext,
@@ -94,8 +95,7 @@ pub(super) struct ServerRuntime {
     provider: Arc<dyn Provider>,
     is_processing: Arc<RwLock<bool>>,
     session_id: Arc<RwLock<String>>,
-    client_count: Arc<RwLock<usize>>,
-    client_connections: Arc<RwLock<HashMap<String, ClientConnectionInfo>>>,
+    client_service: ClientServiceHandle,
     swarm_state: SwarmState,
     shared_context: Arc<RwLock<HashMap<String, HashMap<String, SharedContext>>>>,
     file_touch: FileTouchService,
@@ -127,8 +127,10 @@ impl ServerRuntime {
             provider: Arc::clone(&server.provider),
             is_processing: Arc::clone(&server.is_processing),
             session_id: Arc::clone(&server.session_id),
-            client_count: Arc::clone(&server.client_count),
-            client_connections: Arc::clone(&server.client_connections),
+            client_service: ClientServiceHandle::new(
+                Arc::clone(&server.client_count),
+                Arc::clone(&server.client_connections),
+            ),
             swarm_state: server.swarm_state.clone(),
             shared_context: Arc::clone(&server.shared_context),
             file_touch: server.file_touch.clone(),
@@ -311,7 +313,7 @@ impl ServerRuntime {
     }
 
     async fn increment_client_count(&self) {
-        *self.client_count.write().await += 1;
+        *self.client_service.count().write().await += 1;
         crate::runtime_memory_log::emit_event(
             crate::runtime_memory_log::RuntimeMemoryLogEvent::new(
                 "client_connected",
@@ -321,7 +323,7 @@ impl ServerRuntime {
     }
 
     async fn decrement_client_count(&self) {
-        *self.client_count.write().await -= 1;
+        *self.client_service.count().write().await -= 1;
         crate::runtime_memory_log::emit_event(
             crate::runtime_memory_log::RuntimeMemoryLogEvent::new(
                 "client_disconnected",
@@ -347,8 +349,8 @@ impl ServerRuntime {
                     Arc::clone(&self.provider),
                     Arc::clone(&self.is_processing),
                     Arc::clone(&self.session_id),
-                    Arc::clone(&self.client_count),
-                    Arc::clone(&self.client_connections),
+                    self.client_service.count(),
+                    self.client_service.connections(),
                     Arc::clone(&self.swarm_state.members),
                     Arc::clone(&self.swarm_state.swarms_by_id),
                     Arc::clone(&self.shared_context),
@@ -404,7 +406,7 @@ impl ServerRuntime {
                 Arc::clone(&self.is_processing),
                 Arc::clone(&self.session_id),
                 Arc::clone(&self.provider),
-                Arc::clone(&self.client_connections),
+                self.client_service.connections(),
                 Arc::clone(&self.swarm_state.members),
                 Arc::clone(&self.swarm_state.swarms_by_id),
                 Arc::clone(&self.shared_context),
