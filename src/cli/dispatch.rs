@@ -1267,6 +1267,12 @@ pub(crate) async fn spawn_server(
         .ok_or_else(|| anyhow::anyhow!("Could not determine executable path for server spawn"))?;
     let mut cmd = ProcessCommand::new(&exe);
     cmd.env_remove(selfdev::CLIENT_SELFDEV_ENV);
+    // The repository path is client-side context. The shared server must not
+    // inherit it, otherwise build-support::get_repo_dir() treats the daemon
+    // itself as a jcode checkout and silently reintroduces server-global
+    // self-dev behavior. Self-dev tools resolve their repository from the
+    // session working directory instead.
+    cmd.env_remove(selfdev::CLIENT_REPO_DIR_ENV);
     if client_requested_selfdev {
         cmd.env("JCODE_DEBUG_CONTROL", "1");
     }
@@ -1396,6 +1402,18 @@ async fn run_server_keepalive(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod server_spawn_boundary_tests {
+    #[test]
+    fn client_only_selfdev_env_names_are_explicit() {
+        assert_eq!(
+            crate::cli::selfdev::CLIENT_SELFDEV_ENV,
+            "JCODE_CLIENT_SELFDEV_MODE"
+        );
+        assert_eq!(crate::cli::selfdev::CLIENT_REPO_DIR_ENV, "JCODE_REPO_DIR");
     }
 }
 

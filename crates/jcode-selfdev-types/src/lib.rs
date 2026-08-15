@@ -9,6 +9,10 @@ use std::path::PathBuf;
 /// the `cli` subsystem.
 pub const CLIENT_SELFDEV_ENV: &str = "JCODE_CLIENT_SELFDEV_MODE";
 
+/// Client-side repository context. A shared server must not inherit this
+/// variable because it would make repository discovery process-global.
+pub const CLIENT_REPO_DIR_ENV: &str = "JCODE_REPO_DIR";
+
 /// Returns true if the current process was launched in self-dev client mode
 /// (i.e. `CLIENT_SELFDEV_ENV` is set). Defined in this low-level crate so any
 /// consumer can check self-dev mode without depending on the `cli` subsystem.

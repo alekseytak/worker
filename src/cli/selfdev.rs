@@ -9,6 +9,7 @@ use crate::{build, logging, session, startup_profile};
 use super::output;
 use super::provider_init::ProviderChoice;
 
+pub use jcode_selfdev_types::CLIENT_REPO_DIR_ENV;
 pub use jcode_selfdev_types::CLIENT_SELFDEV_ENV;
 pub use jcode_selfdev_types::client_selfdev_requested;
 
@@ -103,7 +104,7 @@ pub async fn run_self_dev(should_build: bool, resume_session: Option<String>) ->
     crate::env::set_var(CLIENT_SELFDEV_ENV, "1");
 
     let repo_dir = resolve_or_clone_repo_dir()?;
-    crate::env::set_var("JCODE_REPO_DIR", &repo_dir);
+    crate::env::set_var(CLIENT_REPO_DIR_ENV, &repo_dir);
 
     startup_profile::mark("selfdev_session_create");
     let is_resume = resume_session.is_some();
