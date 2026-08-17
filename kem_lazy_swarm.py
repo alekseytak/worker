@@ -62,14 +62,17 @@ class VerbSpec:
         return f"{self.verb} (O{self.octave})"
 
 
-# Профиль провайдера в ~/.jcode/config.toml: задаёт OpenRouter endpoint и ключ.
-# Ключ берётся из OPENROUTER_API_KEY, не вшивается в этот файл.
-PROVIDER_PROFILE = "openrouter-direct"
+# Основные задачи идут через основной провайдер и его ключ.
+PROVIDER_PROFILE = "claude-n-codex"
 
-# OpenRouter free-модели. Суффикс :free обязателен.
-# Секции model.* в config.toml не работают как алиасы для -m/--model.
-ECO_WORK = "google/gemma-4-26b-a4b-it:free"       # рутина, O1
-ECO_THINK = "poolside/laguna-s-2.1:free"          # аналитика, O3
+# Основные модели. OpenRouter не расходуется на штатный путь.
+ECO_WORK = "gpt-5.4-mini"   # рутина, O1
+ECO_THINK = "gpt-5.5"       # аналитика, O3
+
+# Ограниченный бесплатный fallback OpenRouter. Используется только после
+# ошибки основного провайдера и только если ключ явно присутствует в env.
+FREE_PROVIDER_PROFILE = "openrouter-direct"
+FREE_FALLBACK = "nvidia/nemotron-3.5-lightning:free"
 
 # Реестр глаголов. Модель по умолчанию — эконом; opus только через эскалацию.
 VERBS: dict[str, VerbSpec] = {
@@ -77,7 +80,7 @@ VERBS: dict[str, VerbSpec] = {
         verb="извлекать",
         octave=1,
         model=ECO_WORK,
-        escalation="nvidia/nemotron-3-super-120b-a12b:free",
+        escalation="gpt-5.5",
         effort="none",
         channel="#data-intake",
         duty="Парсинг входящих данных в structured JSON, извлечение сущностей. "
@@ -87,7 +90,7 @@ VERBS: dict[str, VerbSpec] = {
         verb="проверять",
         octave=4,
         model=ECO_THINK,
-        escalation="nvidia/nemotron-3-super-120b-a12b:free",
+        escalation="gpt-5.6-luna",
         effort="low",
         channel="#policy-gate",
         duty="Проверка действий против Verb Policy Matrix, security-гейт. "
@@ -97,7 +100,7 @@ VERBS: dict[str, VerbSpec] = {
         verb="исследовать",
         octave=5,
         model=ECO_THINK,
-        escalation="cohere/north-mini-code:free",
+        escalation="gpt-5.6-sol",
         effort="medium",
         channel="#research-hub",
         duty="Deep research, анализ TDA-результатов (числа Бетти, persistence). "
@@ -107,7 +110,7 @@ VERBS: dict[str, VerbSpec] = {
         verb="распознавать",
         octave=6,
         model=ECO_WORK,
-        escalation="nvidia/nemotron-3-ultra-550b-a55b:free",
+        escalation="gpt-5.6-terra",
         effort="low",
         channel="#research-hub",
         duty="Поиск паттернов в betti-профилях, мониторинг K_erg, "
@@ -260,13 +263,18 @@ class LazySwarm:
 
     def _spawn(self, spec: VerbSpec, task: str, model: Optional[str] = None) -> SpawnRecord:
         model = model or spec.model
+        provider_profile = PROVIDER_PROFILE
+        # Fallback не включается автоматически: он требует явного флага и
+        # ключа в окружении, чтобы не тратить лимит OpenRouter неожиданно.
+        if model == FREE_FALLBACK:
+            provider_profile = FREE_PROVIDER_PROFILE
         prompt = build_prompt(spec, task)
         # jcode run исполняет один акт и выходит. Постоянно живой агент не нужен:
         # глагол отработал, отчитался в канал, освободил ресурсы.
         argv = [
             "jcode", "run",
             "--provider", "openai-compatible",
-            "--provider-profile", PROVIDER_PROFILE,
+            "--provider-profile", provider_profile,
             "--model", model,
             "-C", WORKER,
             prompt,
@@ -305,6 +313,37 @@ class LazySwarm:
         вернул confidence ниже порога или упёрся в edge case."""
         spec = VERBS[verb]
         return self._spawn(spec, task, model=spec.escalation)
+
+    def free_fallback(self, task: str, verb: str) -> SpawnRecord:
+        """Явно запустить одну задачу на OpenRouter free-модели.
+
+        Метод намеренно не вызывается из ``dispatch`` автоматически. Это
+        защищает лимит OpenRouter и оставляет решение о fallback координатору.
+        """
+        if not os.environ.get("OPENROUTER_API_KEY"):
+            record = SpawnRecord(
+                verb=verb,
+                model=FREE_FALLBACK,
+                task=task,
+                dry_run=self.dry_run,
+                ok=False,
+                detail="OPENROUTER_API_KEY отсутствует, free fallback не запускался",
+            )
+            self.history.append(record)
+            return record
+        spec = VERBS.get(verb)
+        if spec is None:
+            record = SpawnRecord(
+                verb=verb,
+                model=FREE_FALLBACK,
+                task=task,
+                dry_run=self.dry_run,
+                ok=False,
+                detail="неизвестный глагол для free fallback",
+            )
+            self.history.append(record)
+            return record
+        return self._spawn(spec, task, model=FREE_FALLBACK)
 
     def report(self) -> dict:
         """Что происходило: сколько спавнов, сколько сэкономлено кэшем."""
