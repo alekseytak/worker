@@ -95,8 +95,8 @@ VERB_PROVIDER_PROFILE = "kilo-free"
 
 # Free-модели Kilo Gateway для штатного пути. Основной провайдер
 # используется только для эскалации и финальной проверки.
-ECO_WORK = "kilo/cohere/north-mini-code:free"   # рутина, O1
-ECO_THINK = "kilo/nvidia/nemotron-3-super-120b-a12b:free"  # аналитика, O3
+ECO_WORK = "cohere/north-mini-code:free"   # рутина, O1
+ECO_THINK = "nvidia/nemotron-3-super-120b-a12b:free"  # аналитика, O3
 
 # Явный бесплатный fallback Kilo Gateway. Автоматически не включается,
 # чтобы координатор контролировал расход лимитов и качество.
