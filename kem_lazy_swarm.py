@@ -20,6 +20,31 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 WORKER = os.path.expanduser("~/worker")
+KILO_ENV_FILE = os.path.expanduser("~/.config/jcode/kilo-free.env")
+
+
+def _load_local_env(path: str) -> None:
+    """Загрузить локальный env-файл для дочернего jcode процесса.
+
+    Jcode знает env_file профиля, но subprocess получает только окружение
+    родителя. Поэтому lazy swarm должен явно передать KILO_API_KEY дальше.
+    Значения никогда не печатаются.
+    """
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for raw in fh:
+                line = raw.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, value = line.split("=", 1)
+                key = key.strip()
+                if key and key not in os.environ:
+                    os.environ[key] = value.strip().strip("'\"")
+    except OSError:
+        pass
+
+
+_load_local_env(KILO_ENV_FILE)
 
 # Порог доверия: ниже него результат уходит на эскалацию в октаву выше.
 CONFIDENCE_FLOOR = 0.9
