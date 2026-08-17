@@ -62,13 +62,14 @@ class VerbSpec:
         return f"{self.verb} (O{self.octave})"
 
 
-# Профиль провайдера в ~/.jcode/config.toml: задаёт endpoint и ключ.
-PROVIDER_PROFILE = "claude-n-codex"
+# Профиль провайдера в ~/.jcode/config.toml: задаёт OpenRouter endpoint и ключ.
+# Ключ берётся из OPENROUTER_API_KEY, не вшивается в этот файл.
+PROVIDER_PROFILE = "openrouter-direct"
 
-# Реальные имена моделей. Секции [model.eco-*] в config.toml не работают
-# как алиасы для -m/--model, поэтому подставляем имена напрямую.
-ECO_WORK = "haiku-4.5"      # рутина
-ECO_THINK = "sonnet-5"      # аналитика
+# OpenRouter free-модели. Суффикс :free обязателен.
+# Секции model.* в config.toml не работают как алиасы для -m/--model.
+ECO_WORK = "google/gemma-4-26b-a4b-it:free"       # рутина, O1
+ECO_THINK = "poolside/laguna-s-2.1:free"          # аналитика, O3
 
 # Реестр глаголов. Модель по умолчанию — эконом; opus только через эскалацию.
 VERBS: dict[str, VerbSpec] = {
@@ -76,7 +77,7 @@ VERBS: dict[str, VerbSpec] = {
         verb="извлекать",
         octave=1,
         model=ECO_WORK,
-        escalation="sonnet-5",
+        escalation="nvidia/nemotron-3-super-120b-a12b:free",
         effort="none",
         channel="#data-intake",
         duty="Парсинг входящих данных в structured JSON, извлечение сущностей. "
@@ -86,7 +87,7 @@ VERBS: dict[str, VerbSpec] = {
         verb="проверять",
         octave=4,
         model=ECO_THINK,
-        escalation="opus-4.6",
+        escalation="nvidia/nemotron-3-super-120b-a12b:free",
         effort="low",
         channel="#policy-gate",
         duty="Проверка действий против Verb Policy Matrix, security-гейт. "
@@ -96,7 +97,7 @@ VERBS: dict[str, VerbSpec] = {
         verb="исследовать",
         octave=5,
         model=ECO_THINK,
-        escalation="opus-4.7",
+        escalation="cohere/north-mini-code:free",
         effort="medium",
         channel="#research-hub",
         duty="Deep research, анализ TDA-результатов (числа Бетти, persistence). "
@@ -106,7 +107,7 @@ VERBS: dict[str, VerbSpec] = {
         verb="распознавать",
         octave=6,
         model=ECO_WORK,
-        escalation="opus-4.8",
+        escalation="nvidia/nemotron-3-ultra-550b-a55b:free",
         effort="low",
         channel="#research-hub",
         duty="Поиск паттернов в betti-профилях, мониторинг K_erg, "
