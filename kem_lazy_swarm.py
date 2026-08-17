@@ -62,17 +62,21 @@ class VerbSpec:
         return f"{self.verb} (O{self.octave})"
 
 
-# Основные задачи идут через основной провайдер и его ключ.
+# Основные задачи координатора идут через основной провайдер и его ключ.
+# Глаголы по умолчанию используют Kilo Gateway free, чтобы не расходовать
+# основной лимит. Эскалация остаётся на основном провайдере.
 PROVIDER_PROFILE = "claude-n-codex"
+VERB_PROVIDER_PROFILE = "kilo-free"
 
-# Основные модели. OpenRouter не расходуется на штатный путь.
-ECO_WORK = "gpt-5.4-mini"   # рутина, O1
-ECO_THINK = "gpt-5.5"       # аналитика, O3
+# Free-модели Kilo Gateway для штатного пути. Основной провайдер
+# используется только для эскалации и финальной проверки.
+ECO_WORK = "kilo/cohere/north-mini-code:free"   # рутина, O1
+ECO_THINK = "kilo/nvidia/nemotron-3-super-120b-a12b:free"  # аналитика, O3
 
-# Ограниченный бесплатный fallback OpenRouter. Используется только после
-# ошибки основного провайдера и только если ключ явно присутствует в env.
-FREE_PROVIDER_PROFILE = "openrouter-direct"
-FREE_FALLBACK = "nvidia/nemotron-3.5-lightning:free"
+# Явный бесплатный fallback Kilo Gateway. Автоматически не включается,
+# чтобы координатор контролировал расход лимитов и качество.
+FREE_PROVIDER_PROFILE = "kilo-free"
+FREE_FALLBACK = "kilo-auto/free"
 
 # Реестр глаголов. Модель по умолчанию — эконом; opus только через эскалацию.
 VERBS: dict[str, VerbSpec] = {
@@ -263,11 +267,13 @@ class LazySwarm:
 
     def _spawn(self, spec: VerbSpec, task: str, model: Optional[str] = None) -> SpawnRecord:
         model = model or spec.model
-        provider_profile = PROVIDER_PROFILE
+        provider_profile = VERB_PROVIDER_PROFILE
         # Fallback не включается автоматически: он требует явного флага и
         # ключа в окружении, чтобы не тратить лимит OpenRouter неожиданно.
-        if model == FREE_FALLBACK:
+        if model in {FREE_FALLBACK, ECO_WORK, ECO_THINK} or model.startswith("kilo/"):
             provider_profile = FREE_PROVIDER_PROFILE
+        elif model == spec.escalation:
+            provider_profile = PROVIDER_PROFILE
         prompt = build_prompt(spec, task)
         # jcode run исполняет один акт и выходит. Постоянно живой агент не нужен:
         # глагол отработал, отчитался в канал, освободил ресурсы.
@@ -327,7 +333,7 @@ class LazySwarm:
                 task=task,
                 dry_run=self.dry_run,
                 ok=False,
-                detail="OPENROUTER_API_KEY отсутствует, free fallback не запускался",
+                detail="KILO_API_KEY отсутствует, free fallback не запускался",
             )
             self.history.append(record)
             return record
