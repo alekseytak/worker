@@ -2,7 +2,12 @@
 
 Две меры экономии сверх eco-режима. Обе работают до того, как задача дойдёт до модели.
 
-## 1. Lazy Swarm (`kem_lazy_swarm.py`)
+## Verified project routing update (2026-08-18)
+
+Для `/Users/kovganovaekaterirna/2D_flat_DeCo` штатный путь lazy swarm использует `kilo-free` и free models `cohere/north-mini-code:free` / `nvidia/nemotron-3-super-120b-a12b:free`. `~/.config/jcode/kilo-free.env` загружается до дочернего `jcode` процесса; ручной запуск без source env даёт `KILO_API_KEY not found in environment`. Kilo Gateway может вернуть metadata `provider=openrouter`, но это внутренний transport Kilo, не доказательство прямого `OPENROUTER_API_KEY`.
+
+Проверено: `kem_lazy_swarm.py demo` = 4 однозначных маршрута + 1 задача координатору; реальный Kilo smoke = `KILO_SMOKE_OK`. Provider failures при delegated free review считать blocker, а не PASS.
+
 
 Раньше `buzz_swarm_init.sh` поднимал 4 агента сразу, и они висели независимо от нагрузки. Теперь координатор держит реестр глаголов и поднимает только того, кто нужен под конкретную задачу. Пустой рой не стоит ничего.
 

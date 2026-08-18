@@ -74,49 +74,49 @@ profile = "octave-7"  # default: координатор (opus-5)
 # Octave 1: Инстинкт, рефлексы
 [model.octave-1]
 base_url = "https://claude-n-codex.com:8443/v1"
-api_key = "sk-myapi_yTw-SdZrH3_SzesKxFNbbbbIgA0z5PEjMPmo7VsZXXrldU50-DRHOA"
+api_key = "${CLAUDE_N_CODEX_API_KEY}"
 model = "haiku-4.5"
 effort = "none"
 
 # Octave 2: Ощущения, эмоции
 [model.octave-2]
 base_url = "https://claude-n-codex.com:8443/v1"
-api_key = "sk-myapi_yTw-SdZrH3_SzesKxFNbbbbIgA0z5PEjMPmo7VsZXXrldU50-DRHOA"
+api_key = "${CLAUDE_N_CODEX_API_KEY}"
 model = "sonnet-4.6"
 effort = "low"
 
 # Octave 3: Представление, образы
 [model.octave-3]
 base_url = "https://claude-n-codex.com:8443/v1"
-api_key = "sk-myapi_yTw-SdZrH3_SzesKxFNbbbbIgA0z5PEjMPmo7VsZXXrldU50-DRHOA"
+api_key = "${CLAUDE_N_CODEX_API_KEY}"
 model = "sonnet-5"
 effort = "medium"
 
 # Octave 4: Правила, логика
 [model.octave-4]
 base_url = "https://claude-n-codex.com:8443/v1"
-api_key = "sk-myapi_yTw-SdZrH3_SzesKxFNbbbbIgA0z5PEjMPmo7VsZXXrldU50-DRHOA"
+api_key = "${CLAUDE_N_CODEX_API_KEY}"
 model = "opus-4.6"
 effort = "medium"
 
 # Octave 5: Абстракции, теории
 [model.octave-5]
 base_url = "https://claude-n-codex.com:8443/v1"
-api_key = "sk-myapi_yTw-SdZrH3_SzesKxFNbbbbIgA0z5PEjMPmo7VsZXXrldU50-DRHOA"
+api_key = "${CLAUDE_N_CODEX_API_KEY}"
 model = "opus-4.7"
 effort = "high"
 
 # Octave 6: Закономерности, паттерны
 [model.octave-6]
 base_url = "https://claude-n-codex.com:8443/v1"
-api_key = "sk-myapi_yTw-SdZrH3_SzesKxFNbbbbIgA0z5PEjMPmo7VsZXXrldU50-DRHOA"
+api_key = "${CLAUDE_N_CODEX_API_KEY}"
 model = "opus-4.8"
 effort = "high"
 
 # Octave 7: Целостность, координация (default)
 [model.octave-7]
 base_url = "https://claude-n-codex.com:8443/v1"
-api_key = "sk-myapi_yTw-SdZrH3_SzesKxFNbbbbIgA0z5PEjMPmo7VsZXXrldU50-DRHOA"
+api_key = "${CLAUDE_N_CODEX_API_KEY}"
 model = "opus-5"
 effort = "xhigh"
 ```

@@ -2,6 +2,24 @@
 
 Точка входа для новой сессии. Здесь только навигация — содержимое живёт в файлах, чтобы не дублировать и не расходиться.
 
+## Проект 2D_flat_DeCo
+
+| Путь | Что внутри |
+|---|---|
+| `/Users/kovganovaekaterirna/2D_flat_DeCo` | Корень проекта KEM/TDA Materials Lab |
+| `docs/README.md` | Карта документации проекта |
+| `docs/contracts/` | API и data contracts |
+| `docs/reports/` | Acceptance, audit и test reports |
+| `docs/plans/` | Исследовательские и архитектурные планы |
+| `docs/operations/swarm_kilo_runbook.md` | Verified Kilo/lazy swarm runbook, ключи и failure modes без секретов |
+| `raw/` | Только legacy scripts, datasets, notebooks и экспериментальные материалы. Новые canonical docs туда не класть |
+| `backend/` | FastAPI API и backend tests |
+| `unda_kem_materials_lab/` | TDA pipeline, NEMS, KPI и quantum bundle |
+
+Verified project facts (2026-08-18): backend suite `87 passed, 1 skipped, 1 xfailed`; public acceptance matrix passed for placeholder pipeline, explain unknown material `404`, search known material `200`, empty search `422`. Production readiness remains conditional because the original RF artifact was absent and local artifacts were regenerated from stable CSVs.
+
+Правило: ссылки на moved documents должны указывать на `docs/...`, не на `raw/...`. Перед publication проверять `git diff --check`, stale links и secret scan.
+
 ## Личность
 
 | Файл | Что внутри |
