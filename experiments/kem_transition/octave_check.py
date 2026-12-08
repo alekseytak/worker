@@ -25,7 +25,7 @@ def main():
         band = next((n for n, (lo, hi) in BANDS.items() if lo <= f < hi), 'outside')
         rows.append((k, f, near, delta, band))
         print(f'k={k}  f={f:6.2f}  nearest={near:5.2f}  delta={delta:+6.1f}%  band={band}')
-    assert abs(ladder(0) / (F0 * PHI) - 1) < 1e-12
+    assert abs(ladder(1) - F0 * PHI) < 1e-12
     assert abs(12.67 - F0 * PHI) / (F0 * PHI) < 1e-4, '12.67 is 7.83*phi to rounding'
     matched = [r for r in rows if abs(r[3]) <= 5]
     assert [r[0] for r in matched] == [0, 2, 3], 'ladder hits only k=0,2,3 within 5%'
