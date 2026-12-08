@@ -1,0 +1,6 @@
+{
+  "instrument": {"model": "oscilloscope model", "serial": "serial", "sample_rate_hz": 10000},
+  "calibration": {"v_ref_v": 2.0, "calibrated_utc": "2026-12-08T00:00:00Z", "method": "reference multimeter, low/high levels"},
+  "environment": {"temperature_c": 22},
+  "operator": {"name": "who ran the bench"}
+}
