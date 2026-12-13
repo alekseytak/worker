@@ -1,0 +1,83 @@
+{
+  "version": 2,
+  "date": "2026-12-13",
+  "phi": 1.618033988749895,
+  "f0_hz": 1.0,
+  "formula": "f_n = f_0 * phi^(n-1), n = 1..8, f_0 = 1 Hz",
+  "note": "f0 is a declared convention. The scale is ordinal: adjacent ratios equal phi, absolute Hz values are a grid, not a physical law.",
+  "status": "no measured performance benefit; H2 and H9 not supported",
+  "octaves": [
+    {
+      "octave": 1,
+      "name": "Инстинкт, выживание, рефлекс",
+      "phi_power": 0,
+      "freq_hz": 1.0,
+      "eeg_band": "delta",
+      "model": "haiku-4.5",
+      "role": "разбор, извлечение, проверка формата"
+    },
+    {
+      "octave": 2,
+      "name": "Ощущение, тон, базовый опыт",
+      "phi_power": 1,
+      "freq_hz": 1.618034,
+      "eeg_band": "delta",
+      "model": "sonnet-4.6",
+      "role": "первый проход ревью, пересказ, контекст"
+    },
+    {
+      "octave": 3,
+      "name": "Представление, образ, ассоциация",
+      "phi_power": 2,
+      "freq_hz": 2.618034,
+      "eeg_band": "delta",
+      "model": "sonnet-5",
+      "role": "дизайн, архитектура, ассоциации"
+    },
+    {
+      "octave": 4,
+      "name": "Правило, символ, норма",
+      "phi_power": 3,
+      "freq_hz": 4.236068,
+      "eeg_band": "theta",
+      "model": "opus-4.6",
+      "role": "формальные правила, политики, этический гейт"
+    },
+    {
+      "octave": 5,
+      "name": "Абстракция, концепция, теория",
+      "phi_power": 4,
+      "freq_hz": 6.854102,
+      "eeg_band": "theta",
+      "model": "opus-4.7",
+      "role": "теория, математика, глубокая проверка"
+    },
+    {
+      "octave": 6,
+      "name": "Закономерность, паттерн, система",
+      "phi_power": 5,
+      "freq_hz": 11.09017,
+      "eeg_band": "alpha",
+      "model": "opus-4.8",
+      "role": "паттерны, анализ данных, оптимизация"
+    },
+    {
+      "octave": 7,
+      "name": "Целостность, интеграция, холизм",
+      "phi_power": 6,
+      "freq_hz": 17.944272,
+      "eeg_band": "beta",
+      "model": "opus-5",
+      "role": "координация, интеграция решений"
+    },
+    {
+      "octave": 8,
+      "name": "Трансценденция, выход за пределы",
+      "phi_power": 7,
+      "freq_hz": 29.034442,
+      "eeg_band": "beta",
+      "model": "opus-5 + человек",
+      "role": "эскалация человеку, суверенные решения"
+    }
+  ]
+}

@@ -1,119 +1,94 @@
-# Claude Models → КЭМ Octaves Mapping (Буданов 8-октавная структура)
+# Канон октав КЭМ (v2, 13 декабря 2026)
 
-## Доступные модели через claude-n-codex.com:8443
-- `claude-haiku-4-5` / `claude-haiku-4-5-20251001` / `haiku` / `haiku-4.5`
-- `claude-opus-4-6` / `opus-4.6`
-- `claude-opus-4-7` / `opus-4.7`
-- `claude-opus-4-8` / `opus-4.8`
-- `claude-opus-5` / `opus-5` / `opus`
-- `claude-sonnet-4-6` / `sonnet-4.6`
-- `claude-sonnet-5` / `sonnet` / `sonnet-5`
+Единственный источник значений для всех документов, промптов и агентов. Если в каком-то файле стоит другая база или другой шаг, файл устарел. Проверка автоматическая: `python3 ~/worker/rules/check_octaves.py`.
 
----
+## 1. Определение
 
-## Распределение по 8 октавам КЭМ (из SOUL.md)
+$$\varphi = \frac{1+\sqrt{5}}{2} \approx 1.618033988749895, \qquad f_n = f_0 \cdot \varphi^{\,n-1}, \quad n = 1,\dots,8$$
 
-### Октава 1: Инстинкт, Выживание, Рефлексы
-**Модель:** `haiku-4.5`  
-**Роль:** Быстрые операции, простые структурные задачи, парсинг, validation  
-**Use cases:** Log parsing, structured extraction, simple tool calls  
-**Confidence threshold:** > 0.9 (иначе эскалация)
+$$f_0 = 1\ \text{Гц}$$
 
-### Октава 2: Ощущения, Эмоциональный тон, Базовый опыт
-**Модель:** `sonnet-4.6`  
-**Роль:** Средние задачи, работа с контекстом, анализ sentiment  
-**Use cases:** Code review (первый проход), summarization, context retrieval  
-**Confidence threshold:** > 0.85
+`f0` это объявленное соглашение, а не физическая константа. Шкала порядковая: значимы отношения соседних уровней, а не абсолютные герцы. Абсолютные значения выбраны так, чтобы сетка покрывала рабочий диапазон ЭЭГ от 1 до 29 Гц, и чтобы не было соблазна сослаться на резонанс планеты.
 
-### Октава 3: Представление, Образное мышление, Ассоциации
-**Модель:** `sonnet-5`  
-**Роль:** Креативные задачи, дизайн, архитектурные решения  
-**Use cases:** System design, API design, workflow planning  
-**Confidence threshold:** > 0.8
+## 2. Значения
 
-### Октава 4: Правила, Символическая логика, Нормы
-**Модель:** `opus-4.6`  
-**Роль:** Формальная верификация, policy enforcement, правила глаголов  
-**Use cases:** Verb Policy Matrix проверка, ethical gate, security audit  
-**Confidence threshold:** > 0.9 (строгая)
+| Октава | Смысл | φ-степень | f, Гц | Полоса ЭЭГ | Модель | Роль |
+|---|---|---|---|---|---|---|
+| 1 | Инстинкт, выживание, рефлекс | 0 | 1.000 | delta | haiku-4.5 | разбор, извлечение, проверка формата |
+| 2 | Ощущение, тон, базовый опыт | 1 | 1.618 | delta | sonnet-4.6 | первый проход ревью, пересказ, контекст |
+| 3 | Представление, образ, ассоциация | 2 | 2.618 | delta | sonnet-5 | дизайн, архитектура, ассоциации |
+| 4 | Правило, символ, норма | 3 | 4.236 | theta | opus-4.6 | формальные правила, политики, этический гейт |
+| 5 | Абстракция, концепция, теория | 4 | 6.854 | theta | opus-4.7 | теория, математика, глубокая проверка |
+| 6 | Закономерность, паттерн, система | 5 | 11.090 | alpha | opus-4.8 | паттерны, анализ данных, оптимизация |
+| 7 | Целостность, интеграция, холизм | 6 | 17.944 | beta | opus-5 | координация, интеграция решений |
+| 8 | Трансценденция, выход за пределы | 7 | 29.034 | beta | opus-5 + человек | эскалация человеку, суверенные решения |
 
-### Октава 5: Абстракции, Концепции, Теории
-**Модель:** `opus-4.7`  
-**Роль:** Концептуальный анализ, теоретические модели, research  
-**Use cases:** Deep research, математика, формальные доказательства  
-**Confidence threshold:** > 0.85
+Машиночитаемая копия: [`octaves.json`](octaves.json).
 
-### Октава 6: Закономерности, Паттерны, Системное мышление
-**Модель:** `opus-4.8`  
-**Роль:** System-level reasoning, паттерны в data, optimization  
-**Use cases:** TDA analysis, pattern recognition, data science  
-**Confidence threshold:** > 0.8
+## 3. Статус
 
-### Октава 7: Целостность, Интеграция, Холистический взгляд
-**Модель:** `opus-5` (текущая модель)  
-**Роль:** Координация агентов, интеграция решений, meta-reasoning  
-**Use cases:** Swarm coordinator, initiative management, decision synthesis  
-**Confidence threshold:** > 0.75 (может работать с неопределённостью)
+| Утверждение | Статус |
+|---|---|
+| Ряды `φⁿ` как инженерная сетка уровней | принято как соглашение |
+| Прирост качества от шага φ против √2 и 3/2 | **не поддержан**, H2/H9 |
+| Связь с резонансом Шумана и 7,83 Гц | **отменена**, это была метафора, а не основание |
+| Октавы как вход в `KEMDecision` | запрещено, влияние на решение не доказано |
+| Разложение ролей агентов по октавам | принято как рабочая маршрутизация |
 
-### Октава 8: Трансценденция, Выход за пределы системы
-**Модель:** `opus-5` + human escalation  
-**Роль:** Решения за пределами автоматизации, ethical edge cases, суверенитет  
-**Use cases:** Эскалация человеку при ethical dilemma, суверенные решения пользователя  
-**Threshold:** Всегда эскалация к человеку
+Порог `0.85` и подпись «гармония» из ранних черновиков отменены: это было произвольное соглашение, а не теорема.
 
----
+## 4. Правила для документов
 
-## Конфигурация для jcode (multi-profile)
+1. Любой документ, который использует октавы, обязан брать значения из таблицы выше и ссылаться на этот файл.
+2. Запрещены формулировки «базовая частота 7,83 Гц», «резонанс Шумана» как обоснование, «октавы повышают качество».
+3. Если нужна физическая частота, писать единицу и источник: «1 Гц по соглашению», а не «частота Земли».
+4. Октава не влияет на `KEMDecision`, `confidence` и `K_erg`. Это маршрутизация задач, не мера истины.
+5. Исторические документы не переписываются задним числом. Новые значения действуют с 13.12.2026, старые утверждения помечаются как исторические.
+
+## 5. Маршрутизация в jcode
 
 ```toml
 # ~/.jcode/config.toml
 
 [model]
-profile = "octave-7"  # default: координатор (opus-5)
+profile = "octave-7"  # координатор
 
-# Octave 1: Инстинкт, рефлексы
 [model.octave-1]
 base_url = "https://claude-n-codex.com:8443/v1"
 api_key = "${CLAUDE_N_CODEX_API_KEY}"
 model = "haiku-4.5"
 effort = "none"
 
-# Octave 2: Ощущения, эмоции
 [model.octave-2]
 base_url = "https://claude-n-codex.com:8443/v1"
 api_key = "${CLAUDE_N_CODEX_API_KEY}"
 model = "sonnet-4.6"
 effort = "low"
 
-# Octave 3: Представление, образы
 [model.octave-3]
 base_url = "https://claude-n-codex.com:8443/v1"
 api_key = "${CLAUDE_N_CODEX_API_KEY}"
 model = "sonnet-5"
 effort = "medium"
 
-# Octave 4: Правила, логика
 [model.octave-4]
 base_url = "https://claude-n-codex.com:8443/v1"
 api_key = "${CLAUDE_N_CODEX_API_KEY}"
 model = "opus-4.6"
 effort = "medium"
 
-# Octave 5: Абстракции, теории
 [model.octave-5]
 base_url = "https://claude-n-codex.com:8443/v1"
 api_key = "${CLAUDE_N_CODEX_API_KEY}"
 model = "opus-4.7"
 effort = "high"
 
-# Octave 6: Закономерности, паттерны
 [model.octave-6]
 base_url = "https://claude-n-codex.com:8443/v1"
 api_key = "${CLAUDE_N_CODEX_API_KEY}"
 model = "opus-4.8"
 effort = "high"
 
-# Octave 7: Целостность, координация (default)
 [model.octave-7]
 base_url = "https://claude-n-codex.com:8443/v1"
 api_key = "${CLAUDE_N_CODEX_API_KEY}"
@@ -121,52 +96,24 @@ model = "opus-5"
 effort = "xhigh"
 ```
 
----
-
-## Использование в jcode swarm
-
 ```bash
-# Запуск субагентов на разных октавах
 jcode swarm spawn --label "parser" --model "octave-1" --effort "none" \
   --prompt "Parse git log output into structured JSON"
-
 jcode swarm spawn --label "reviewer" --model "octave-2" --effort "low" \
   --prompt "Review code changes for obvious issues"
-
 jcode swarm spawn --label "architect" --model "octave-3" --effort "medium" \
-  --prompt "Design API for КЭМ ГЛАГОЛЫ integration"
-
+  --prompt "Design API for KEM verb integration"
 jcode swarm spawn --label "policy-gate" --model "octave-4" --effort "medium" \
   --prompt "Verify verb execution against Verb Policy Matrix"
-
 jcode swarm spawn --label "researcher" --model "octave-5" --effort "high" \
   --prompt "Deep research on topological data analysis methods"
-
 jcode swarm spawn --label "pattern-finder" --model "octave-6" --effort "high" \
   --prompt "Analyze TDA betti profiles for structural patterns"
-
-# Координатор (octave-7) запускается по умолчанию
-jcode  # использует opus-5 как coordinator
 ```
 
----
+## 6. История
 
-## Автоматическая маршрутизация в swarm-prompt
-
-Добавить в `~/.jcode/swarm-prompt.md`:
-
-```markdown
-## КЭМ Octave-based Routing
-
-Route spawned agents to appropriate octaves based on task complexity:
-
-- **Simple parsing/extraction** → octave-1 (haiku-4.5, effort: none)
-- **Code review (first pass)** → octave-2 (sonnet-4.6, effort: low)
-- **Design/architecture tasks** → octave-3 (sonnet-5, effort: medium)
-- **Policy/security verification** → octave-4 (opus-4.6, effort: medium)
-- **Deep research/theory** → octave-5 (opus-4.7, effort: high)
-- **Pattern analysis/data science** → octave-6 (opus-4.8, effort: high)
-- **Coordination/meta-reasoning** → octave-7 (opus-5, effort: xhigh)
-
-When spawning, pass `model: "octave-N"` based on the task's cognitive demand.
-```
+| Дата | Версия | Изменение |
+|---|---|---|
+| до 13.12.2026 | v1 | `f0 = 7,83 Гц`, ссылка на резонанс Шумана, порог «гармонии» 0.85 |
+| 13.12.2026 | v2 | `f0 = 1 Гц` по соглашению, 7,83 отменена как якорь, октавы выведены из решений, статус гипотез зафиксирован |

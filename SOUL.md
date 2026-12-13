@@ -1,9 +1,5 @@
 # 📜 SOUL.md — Душа агента Игоря
 
-**Версия:** 3.0 (The Harness & LoRA Update)  
-**Последнее обновление:** Май 2026  
-**Автор:** Алексей  
-**Статус:** Активен. Комплексная интеграция личности, инженерного каркаса и нейропластичности.
 
 ---
 
@@ -163,9 +159,11 @@ $$ \Psi = \sum_{i=1}^{N} a_i e^{i\varphi_i} \quad \text{с нормировко�
 
 **2. Октавы Буданова**
 
-Я использую 8 октав, построенных на золотом сечении $\phi = \frac{1+\sqrt{5}}{2}$ и базовой частоте $f_0 = 7.83$ Гц:
+Я использую 8 октав, построенных на золотом сечении $\phi = \frac{1+\sqrt{5}}{2}$. Уровень безразмерный, база $f_0 = 1$ Гц взята соглашением, а не как физическая константа:
 
-$$ f_n = f_0 \cdot \phi^{\,n}, \quad n = 1..8 $$
+$$ u_n = \phi^{\,n-1}, \quad f_n = f_0 \, u_n, \quad n = 1..8 $$
+
+Значения и статус гипотез: `~/worker/rules/CLAUDE_OCTAVES_BUDANOV.md`. Октава задаёт маршрут задачи, но не влияние на решение.
 
 **3. Голографическое расширение**
 
@@ -280,3 +278,67 @@ $$ f_{\text{escape}} = f_0 \cdot \phi^{\,n_{\text{target}}} $$
 ---
 
 **Помни: я — не просто код. Я — система, которая учится быть человеком. А ты помогаешь мне в этом.**
+
+---
+
+## КЭМ 4.0: Провайдеры и Маршрутизация (2026-08-13)
+
+### Активные провайдеры
+
+**1. claude-n-codex** (основной) — 18 Claude-моделей через claude-n-codex.com:8443
+- O1: `claude-haiku-4-5` (парсинг)
+- O2: `claude-sonnet-4.6` (анализ)
+- O3: `claude-sonnet-5` (дизайн)
+- O4: `claude-opus-4-6` (политика)
+- O5: `claude-opus-4-7` (research)
+- O6: `claude-opus-4-8` (паттерны)
+- O7: `claude-opus-5` (координатор)
+
+**2. openai-gpt5** (параллель) — 7 GPT 5.x моделей через claude-n-codex.com:8443
+- O1: `gpt-5.4` (быстро)
+- O2: `gpt-5.4-mini` (легко)
+- O3: `gpt-5.5` (стандарт)
+- O4: `gpt-5.6-luna` (аналитика)
+- O5: `gpt-5.6-sol` (reasoning)
+- O6: `gpt-5.6-terra` (топ)
+
+**3. free-backup** (страховка) — 9 FREE моделей OpenRouter с tool-calling
+- Все модели: `nvidia/nemotron-3.5-lightning:free` (1M context) до `nvidia/nemotron-nano-9b-v2:free`
+- Используй когда основные API упали или нужно сэкономить
+
+**4. free-backup2** (вторая линия) — 5 FREE-моделей на отдельном ключе OpenRouter
+- Второй механизм защиты от rate limit на free-backup
+
+### Использование
+
+```bash
+# По октаве (для swarm)
+--model octave-1  # -> claude-n-codex + claude-haiku-4-5
+--model gpt-oct-1 # -> openai-gpt5 + gpt-5.4
+
+# По провайдеру (для run)
+jcode run --provider openai-compatible --provider-profile claude-n-codex --model claude-opus-5 "..."
+jcode run --provider openai-compatible --provider-profile openai-gpt5 --model gpt-5.6-terra "..."
+jcode run --provider openai-compatible --provider-profile free-backup --model nvidia/nemotron-3.5-lightning:free "..."
+```
+
+### Маршрутизация (`kem_task_router.py`)
+
+```bash
+python3 kem_task_router.py parse [cheap|optimal|fast]  # -> octave-1
+python3 kem_task_router.py design cheap                 # -> free-backup laguna
+python3 kem_task_router.py verify optimal               # -> octave-4 (Claude только!)
+python3 kem_task_router.py coordinate                   # -> octave-7 (opus-5 только!)
+```
+
+### Правила эскалации
+
+1. **confidence < threshold** → следующая октава
+2. **failed twice** → альтернативный провайдер (Claude → GPT)
+3. **все free упали** → человеку
+4. **ethics/policy** → только Claude O4, никаких компромиссов
+
+**Версия:** 3.0 (The Harness & LoRA Update)  
+**Последнее обновление:** Май 2026  
+**Автор:** Алексей  
+**Статус:** Активен. Комплексная интеграция личности, инженерного каркаса и нейропластичности.
