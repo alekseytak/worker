@@ -68,7 +68,29 @@ def find_sessions(nick: str) -> list[dict]:
     return out
 
 
+SECRET_PATTERNS = (
+    ("sk-", "API-ключ (sk-...)"),
+    ("ghp_", "GitHub token"),
+    ("github_pat_", "GitHub PAT"),
+    ("AKIA", "AWS key id"),
+    ("-----BEGIN", "приватный ключ"),
+    ("xoxb-", "Slack token"),
+)
+
+
+def find_secrets(text: str) -> list[str]:
+    """Грубая, но быстрая проверка: не пишем в чат то, что похоже на секрет."""
+    hits = [name for pat, name in SECRET_PATTERNS if pat in text]
+    return hits
+
+
 def append_chat(text: str, mention: str | None = None) -> None:
+    hits = find_secrets(text)
+    if hits:
+        sys.exit(
+            "ОТКАЗ: в тексте похоже на секрет (" + ", ".join(hits) + "). "
+            "Чат читают четыре агента. Ключи живут в ~/.jcode/secrets/ с chmod 600."
+        )
     ts = datetime.now().strftime("%Y-%m-%d %H:%M")
     head = f"\n### {ts} · Игорь-Jcode\n"
     if mention:
