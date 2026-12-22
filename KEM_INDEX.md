@@ -4,6 +4,16 @@
 
 Исследование октав: [доказательство для φ-лестницы, сравнение с полостью и стендовый пилот](projects/KEM_OCTAVE_MECHANISM_ATTEMPT.md). Физический механизм выбора φ не установлен.
 
+## Структура (порядок наведён 2026-09-25)
+
+| Папка | Что лежит |
+|---|---|
+| `/` (корень) | Основа: `AGENTS.md` (правила поведения), `SOUL.md` (личность), `KEM_INDEX.md` (эта карта) |
+| `projects/` | Документы проектов со статусом: рабочие / в работе / справка (индекс — `projects/README.md`) |
+| `rules/` | Нормативные спецификации: глаголы, маршрутизация, октавы, eco-политика |
+| `skills/` | Навыки-процедуры: ленивый рой с кэшем, чистка Mac, HTML-First |
+| `docs/`, `crates/`, `scripts/` | Самого jcode (репозиторий), не трогать |
+
 ## Проект 2D_flat_DeCo
 
 | Путь | Что внутри |
@@ -31,19 +41,20 @@ Verified project facts (2026-08-18): backend suite `87 passed, 1 skipped, 1 xfai
 
 SOUL.md просит читать себя перед каждым сеансом, но сам себя не подключает. Overlay это и решает: имя, принципы и окружение приходят в контекст без ручного чтения. При правке SOUL.md обновить и overlay.
 
-## Архитектура
+## Архитектура (правила)
 
 | Файл | Что внутри |
 |---|---|
-| `KEM_GLAGOLY_COMPLETE.md` | Спецификация ГЛАГОЛОВ: акт `V = ⟨S,a,O,D,C,R,T,P⟩`, каталог, Verb Policy Matrix, ZaLoop, fine-tuning |
-| `CLAUDE_OCTAVES_BUDANOV.md` | 18 моделей, разложенных по 8 октавам Буданова |
-| `BUZZ_SWARM_INTEGRATION.md` | План роя в Buzz: роли-глаголы, каналы, workflow |
+| `rules/KEM_GLAGOLY_COMPLETE.md` | Спецификация ГЛАГОЛОВ: акт `V = ⟨S,a,O,D,C,R,T,P⟩`, каталог, Verb Policy Matrix, ZaLoop, fine-tuning |
+| `rules/RESULT_IDENTITY.md` | Девять полей, которые обязаны стоять рядом с любым числом-результатом |
+| `rules/CLAUDE_OCTAVES_BUDANOV.md` | 18 моделей, разложенных по 8 октавам Буданова |
+| `rules/KEM_ROUTING_MATRIX.md` | Маршрутизация агентов по качеству и цене (октава → модель → стоимость) |
+| `rules/ECO_MODE.md` | Почему рой на haiku/sonnet-5, а не на opus |
 
 ## Рабочие инструменты
 
 | Команда | Что делает |
 |---|---|
-| `./buzz_stack_up.sh` | Поднять стек Buzz после перезагрузки. Идемпотентен |
 | `./mole_clean.sh` | Чистка Mac одной командой через mole |
 | `python3 kem_lazy_swarm.py "<задача>"` | Поднять один глагол под задачу |
 | `python3 kem_lazy_swarm.py demo` | Показать маршрутизацию, ничего не тратя |
@@ -51,14 +62,14 @@ SOUL.md просит читать себя перед каждым сеансо�
 
 ## Состояние и экономия
 
-| Файл | Что внутри |
-|---|---|
-| `BUZZ_READY.md` | Что вписать в окно Buzz, порты, каналы, текущее состояние стека |
-| `ECO_MODE.md` | Почему рой на haiku/sonnet-5, а не на opus |
-| `LAZY_SWARM_CACHE.md` | Как работают lazy swarm и Redis-кэш |
-| `MAC_HEALTH.md` | mole, whitelist, находки по железу |
-| `NEEDLE_INTEGRATION.md` | needle 2.0.0: установка на Intel Mac, почему нужен fine-tuning |
-| `OPENSOURCE_ALTERNATIVES_RESEARCH.md` | Buzz, ECC-Tools, LiveContext-ce |
+| Файл | Статус | Что внутри |
+|---|---|---|
+| `projects/КЭМ_Основы.md` | ✅ рабочий | Основная теория КЭМ 4.0: инварианты, эволюция, контур архитектуры |
+| `projects/NEEDLE_INTEGRATION.md` | 🟡 приостановлен | needle 2.0.0: установка на Intel Mac, POC с багом extract |
+| `projects/OPENSOURCE_ALTERNATIVES_RESEARCH.md` | 📚 справка | ECC-Tools, LiveContext-ce и другие кандидаты |
+| `skills/LAZY_SWARM_CACHE.md` | ✅ рабочий | Как работают lazy swarm и Redis-кэш |
+| `skills/MAC_HEALTH.md` | ✅ рабочий | mole, whitelist, находки по железу |
+| `skills/html-first-skills.md` | ✅ рабочий | HTML-First навыки для агент-систем |
 
 Порядок экономии токенов: кэш → роутер на ключевых словах → eco-модели → opus только при confidence < 0.9.
 
@@ -66,8 +77,6 @@ SOUL.md просит читать себя перед каждым сеансо�
 
 - **Автоэскалация в lazy swarm.** Сейчас `escalate()` вызывается руками. Нужно парсить confidence из ответа агента и поднимать opus самостоятельно при значении ниже 0.9.
 - **Fine-tuning needle.** POC запускается, но `extract` возвращает `None`, tool calling не срабатывает. Нужны датасет из traces и обучение.
-- **launchd для стека.** `buzz_stack_up.sh` пока запускается вручную после перезагрузки.
-- **Каналы в UI.** Созданы через `buzz-cli`, в окне приложения community не подключён.
 
 ## Заметки на будущее
 
