@@ -69,19 +69,20 @@ def find_sessions(nick: str) -> list[dict]:
 
 
 SECRET_PATTERNS = (
-    ("sk-", "API-ключ (sk-...)"),
-    ("ghp_", "GitHub token"),
-    ("github_pat_", "GitHub PAT"),
-    ("AKIA", "AWS key id"),
-    ("-----BEGIN", "приватный ключ"),
-    ("xoxb-", "Slack token"),
+    (r"sk-[A-Za-z0-9_\-]{20,}", "API-ключ"),
+    (r"ghp_[A-Za-z0-9]{20,}", "GitHub token"),
+    (r"github_pat_[A-Za-z0-9_]{20,}", "GitHub PAT"),
+    (r"AKIA[0-9A-Z]{16}", "AWS key id"),
+    (r"xox[baprs]-[0-9A-Za-z\-]{10,}", "Slack token"),
+    (r"-----BEGIN [A-Z ]*PRIVATE KEY-----", "приватный ключ"),
+    (r"\b[A-Z][A-Z0-9_]*(?:KEY|TOKEN|SECRET|PASSWORD)\s*=\s*\S{8,}", "присваивание секрета"),
 )
 
 
 def find_secrets(text: str) -> list[str]:
-    """Грубая, но быстрая проверка: не пишем в чат то, что похоже на секрет."""
-    hits = [name for pat, name in SECRET_PATTERNS if pat in text]
-    return hits
+    """Ищем секрет по форме значения, а не по упоминанию слова «ключ». false-positive дороже дыры."""
+    import re
+    return [name for pat, name in SECRET_PATTERNS if re.search(pat, text)]
 
 
 def append_chat(text: str, mention: str | None = None) -> None:
