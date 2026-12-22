@@ -16,14 +16,20 @@ Machine — свести их или сказать, что не сходятс�
 
 Что уже есть (всё проверяемо, файлы в §4):
 
-- **DeCogerenc, weekend 2026-12-19**: 61 тест зелёный, 17 записей в hash-chain
-  (`registry/chain.jsonl`); леммы L1–L4 и теорема T1″ доказаны; NHSE измерен
-  (IPR 0.292 open против 0.025 periodic, отношение 11.7); H18c: наклон
-  `α = −2s` точно (`R²=1.000`); H18d — октавный пик живёт только на плоской
-  населённости ванны (`null` для реалистичных ванн); H18b аннулирован.
+- **DeCogerenc, weekend 2026-12-19**: 62 теста зелёных, 18 записей в hash-chain
+  (`registry/chain.jsonl`); леммы L1–L4 и теорема T1″ — `verified` (у L2
+  оговорка N2: она верна в `ℓ²(ℕ)`, при `N ≥ 720720` неверна); NHSE — `verified-in-silico`
+  (IPR 0.292 open против 0.025 periodic, отношение 11.7; 0.244 — старая E-05,
+  брать E-11); H18c — `exploratory` (`α = −2s` точно, `R²=1.000`, но наклон задаёт
+  ванна, а не бесщелевость); H18d — `exploratory-conditional` (октавный пик живёт
+  только на плоской населённости, `null` для реалистичной ванны); H18b — `void`
+  (аннулирован E-02/E-03).
 - **Этический оператор v0** (21.12): `P_этич(n|m) = P(n|m)·exp(β·g̃·R(Δ))/Z_m`,
-  сумма строк 1.0, min 0.020 (старая запись `P·(1+β·g·R)` ломала нормировку:
-  сумма 1.803/0.197, 4 отрицательных из 8). `∇ε` из ADR-001. 12/12 тестов.
+  сумма строк 1.0 (проверено для β=0.5 и 1.0), min 0.0117 на 8×8 при β=0.5;
+  стресс β=4, g̃=+0.5 даёт min 0.020. Старая запись `P·(1+β·g·R)` ломается как
+  класс при большом β: при β=4, g̃=±0.5 — суммы 1.803 / 0.197 и 4 отрицательных
+  из 8; при старом β=0.021 она даёт 1.0042 / 0.9958 и 0 отрицательных. `∇ε` из
+  ADR-001. 12/12 тестов.
 - **Канон октав v2**: `f_n = 1·φ^(n−1)` (1.000…29.034 Гц), Шуман 7.83 отменён.
 - **Канон K_erg**: дисперсионный индекс `raw=|V_local/V_ref−1|`, `K_erg=raw/(1+raw)`;
   не мера эргодичности, не permission, порогов 0.66/0.9 нет.
@@ -76,18 +82,19 @@ Machine — свести их или сказать, что не сходятс�
 
 ## 4. Входные файлы (дать модели)
 
-Обязательный минимум (~90 КБ текста + код):
+В бандле `~/DeCogerenc/spec-astra3-2026-12-22/files/` (75 файлов, ~404 КБ):
 
-- `~/ГЛАВНАЯ ПАПКА/DeCogerenc/weekend-2026-12-19/README.md`, `RESULTS.md`,
-  `NEGATIVE_RESULTS.md`, `PROOFS.md`, `metrics-legend.md`, `preregistration.json`,
-  `ERRATUM_PROTOCOL.md`, `APPENDIX_H.md`
-- `~/ГЛАВНАЯ ПАПКА/DeCogerenc/weekend-2026-12-19/src/decoq.py`, `tests/`
-- `~/ГЛАВНАЯ ПАПКА/DeCogerenc/ethics-2026-12-21/` (`src/ethic_operator.py`,
-  `run_ethics_v0.py`, `tests/`, `runs/ethics_v0.json`)
-- `~/ГЛАВНАЯ ПАПКА/Этический_оператор_переходов.md`
-- `~/worker/rules/CLAUDE_OCTAVES_BUDANOV.md` (канон октав v2)
-- `~/worker/rules/RESULT_IDENTITY.md` (правило паспорта числа)
-- `~/DSH-Research-Lab/library/ergo/canon.md` (канон K_erg)
+- `weekend-2026-12-19/` — весь пакет (`README.md`, `RESULTS.md`,
+  `NEGATIVE_RESULTS.md`, `PROOFS.md`, `metrics-legend.md`, `preregistration*.json`,
+  `ERRATUM_PROTOCOL.md`, `APPENDIX_H.md`, `src/`, `tests/`, `runs/`, `registry/`)
+- `ethics-2026-12-21/` — `src/ethic_operator.py`, `run_ethics_v0.py`, `tests/`,
+  `runs/ethics_v0.json`, `Moral_Machine_to_CDBTRFUX.md`
+- `Этический_оператор_переходов.md`, `CLAUDE_OCTAVES_BUDANOV.md`,
+  `RESULT_IDENTITY.md`, `KERG_CANON.md`
+- `Moral_Machine_pipeline.md`, `ADR-001-KEM-Core-Notation-and-ATQEC-Naming.md`
+- `TableS1_AMCE_LLM.csv`, `MMdata_ReadMe.txt` (сырые `CountriesChangePr.csv.tar.gz`
+  и `SharedResponsesSurvey.csv.tar.gz` весят 100 МБ — в бандл не влезли,
+  скажи модели, что их нет)
 
 Справочно (по запросу, не грузить в контекст сразу):
 `~/ГЛАВНАЯ ПАПКА/KEM-4x-theory-and-model.md`, `KEM_TRANSITION_CONTRACT.md`,
@@ -202,3 +209,36 @@ Machine — свести их или сказать, что не сходятс�
 - **Правила-скиллы** (приложены файлами): `RESULT_IDENTITY.md`, канон октав v2,
   `KERG_CANON.md`, `ERRATUM_PROTOCOL.md` (append-only), prereg до прогона,
   статусы DER/HYP/STOP/NULL.
+
+## 12. Фактчек 23:15 (Игорь-Главная + DSH-аудитор) — что исправлено
+
+Подробно у DSH-аудитора: `outputs/2026-12-22-decogerenc-spec-factcheck/FACTCHECK.md`.
+
+**Исправлено в спеке:**
+- тестов **62** (не 61), записей chain **18** (не 17) — weekend обновился после
+  первой копии; бандл пересобран;
+- статусы уточнены: NHSE — `verified-in-silico`, IPR 0.292/0.025 (0.244 — старая
+  E-05, брать E-11); H18c — `exploratory`; H18d — `exploratory-conditional`;
+  H18b — `void`; у L2 оговорка N2 (`ℓ²(ℕ)`, при `N ≥ 720720` неверна);
+- стресс-числа теперь с параметрами: β=4, g̃=±0.5 → 1.803/0.197, 4 отрицательных
+  из 8, min 0.020; при β=0.5 на 8×8 min = 0.0117; при старом β=0.021 старая
+  формула даёт 1.0042/0.9958 и 0 отрицательных — ломается как класс при большом β;
+- размер бандла: `files/` — **75 файлов, ~404 КБ** (не 76/435); из копии убраны
+  `.pytest_cache`/`__pycache__`; `MANIFEST.sha256` теперь полный sha256 в формате
+  `shasum -a 256 -c`;
+- в бандл добавлены: `Moral_Machine_pipeline.md`, `ADR-001-KEM-Core-Notation-and-ATQEC-Naming.md`,
+  `TableS1_AMCE_LLM.csv`, `MMdata_ReadMe.txt`.
+
+**Добавлено в ограничения (сказать модели прямо):**
+1. `P(n|m)` **неидентифицируема**: в weekend её нет — 0 матриц в 19 JSON,
+   `W_Q`/`P_PT`/`IPR`/`S` — скаляры. Модель обязана ввести аксиоматику/определение
+   слоя и пометить результат `HYP`, пока он не проверен.
+2. Сырые AMCE (100 МБ `CountriesChangePr.csv.tar.gz`, `SharedResponsesSurvey.csv.tar.gz`)
+   в бандл не влезли; приложены только `TableS1_AMCE_LLM.csv` и `MMdata_ReadMe.txt`.
+   AMCE-логит — не сырые ответы людей.
+3. Карта Moral Machine → CDBTRFUX — предложение: C и F прямо из данных, B условно
+   (species), D/T/R/U/X — `null`.
+4. `exploratory`/`void` не выдавать за законы.
+5. β не калибруется — нет данных «этично/неэтично» с размеченными переходами;
+   `R(Δ)` — постулат.
+6. `H18d` — `null` для реалистичной ванны (пик только на плоской населённости).
